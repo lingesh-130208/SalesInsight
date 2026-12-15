@@ -15,6 +15,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from src.charts import monthly_revenue_figure, top_category_figure
 from src.cleaning import clean_sales_data, describe_data_quality
 from src.customer import customer_summary, repeat_customer_rate
+from src.demo import make_demo_sales_data
 from src.insights import generate_insights
 from src.metrics import calculate_kpis, monthly_sales, sales_by_category, sales_by_city, top_products
 
@@ -42,7 +43,7 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict]) -> bytes:
              Spacer(1, 10),
              Paragraph(escape(f"Reporting period: {data.order_date.min().date()} to {data.order_date.max().date()}"), styles["Normal"]),
              Spacer(1, 14)]
-    rows = [["Metric", "Value"], ["Revenue", money(kpis["revenue"])],
+    rows = [["Metric", "Value"], ["Net sales (dataset currency)", money(kpis["revenue"])],
             ["Orders", f'{kpis["orders"]:,}'], ["Units sold", f'{kpis["units"]:,}'],
             ["Average order value", money(kpis["average_order_value"])],
             ["Cleaned transactions", f"{len(data):,}"]]
@@ -75,22 +76,22 @@ def main() -> None:
         st.title("📊 SalesInsight")
         st.caption("Retail intelligence workspace")
         st.divider()
-        uploads = st.file_uploader("Upload sales data", type=["csv", "xlsx", "xls"], accept_multiple_files=True)
-        st.caption("CSV and Excel transaction files")
+        data_mode = st.radio("Data source", ["Explore demo data", "Upload my data"], index=0)
+        uploads = st.file_uploader("Upload sales files", type=["csv", "xlsx", "xls"], accept_multiple_files=True) if data_mode == "Upload my data" else []
+        st.caption("Upload multiple CSV or Excel files to combine them.")
         page = st.radio("Workspace", ["Executive overview", "Products & geography", "Customer intelligence", "Data laboratory", "Business insights"], label_visibility="collapsed")
 
     st.markdown('<div class="hero"><h1>Sales, understood.</h1><p>Turn transaction data into clear performance signals and business decisions.</p></div>', unsafe_allow_html=True)
-    if not uploads:
-        st.info("Upload a sales dataset in the sidebar to launch the analytics workspace.")
-        c1, c2, c3 = st.columns(3)
-        c1.markdown("**📈 Performance**\n\nRevenue, orders and monthly trends.")
-        c2.markdown("**🏆 Product intelligence**\n\nCategory, product and city rankings.")
-        c3.markdown("**🧹 Data laboratory**\n\nQuality checks, cleaning audit and exports.")
-        st.caption("No sample results are fabricated. Every metric is calculated from the uploaded file.")
+    if data_mode == "Upload my data" and not uploads:
+        st.info("Choose one or more sales files in the sidebar. Your uploaded records stay in this app session.")
+        st.caption("Required columns: an order/transaction date and a sales/revenue amount. Other fields enrich the dashboard.")
         return
 
     try:
-        raw = pd.concat([read_upload(file).assign(source_file=file.name) for file in uploads], ignore_index=True)
+        if data_mode == "Explore demo data":
+            raw = make_demo_sales_data()
+        else:
+            raw = pd.concat([read_upload(file).assign(source_file=file.name) for file in uploads], ignore_index=True)
         data, audit = clean_sales_data(raw)
     except Exception as exc:
         st.error(f"Unable to process this file: {exc}")
@@ -99,6 +100,12 @@ def main() -> None:
     if data.empty:
         st.error("No valid transactions remain after cleaning. Review the required date and sales fields.")
         return
+
+    if data_mode == "Explore demo data":
+        st.info("DEMO MODE · Synthetic sample transactions are generated for product exploration. They are not real customer or company sales.")
+        st.download_button("Download synthetic demo CSV", raw.to_csv(index=False).encode("utf-8"), file_name="salesinsight_synthetic_demo.csv", mime="text/csv")
+    else:
+        st.success(f"Loaded {len(uploads)} file(s) · {len(raw):,} source rows.")
 
     min_date, max_date = data.order_date.min().date(), data.order_date.max().date()
     with st.sidebar:
@@ -211,7 +218,7 @@ def main() -> None:
         st.dataframe(filtered, hide_index=True, use_container_width=True)
         st.download_button("Download filtered transactions (CSV)", data=filtered.to_csv(index=False).encode("utf-8"), file_name="salesinsight_filtered.csv", mime="text/csv", key="filtered_csv")
     st.download_button("Download executive PDF report", data=build_pdf(filtered, kpis, generate_insights(filtered)), file_name="salesinsight_report.pdf", mime="application/pdf")
-    st.caption("Historical file analysis with interactive filtering. This is not a live transaction stream.")
+    st.caption(f"Data refreshed in this session: {pd.Timestamp.now().strftime('%d %b %Y, %H:%M:%S')} · Interactive analysis of the selected dataset; this is not a live transaction feed.")
 
 
 if __name__ == "__main__":
