@@ -7,11 +7,11 @@ import pandas as pd
 
 ALIASES: dict[str, tuple[str, ...]] = {
     "order_date": ("order date", "date", "invoice date", "transaction date", "created at"),
-    "sales": ("sales", "revenue", "amount", "total", "total amount", "net sales"),
+    "sales": ("sales", "revenue", "amount", "total", "total amount", "net sales", "amount paid", "transaction amount"),
     "quantity": ("quantity", "qty", "units", "units sold"),
     "product": ("product name", "product", "item", "description", "stockcode"),
     "category": ("category", "product category", "sub category", "subcategory"),
-    "city": ("city", "town"),
+    "city": ("city", "town", "customer city"),
     "order_id": ("order id", "order number", "invoice", "invoice no", "transaction id"),
     "customer_id": ("customer id", "customer", "client id", "buyer id"),
 }
@@ -37,7 +37,7 @@ def _parse_amount(value: Any) -> float:
     text = str(value).strip()
     if text.startswith('(') and text.endswith(')'):
         text = '-' + text[1:-1]
-    text = re.sub(r'[^0-9.\\-]', '', text)
+    text = re.sub(r"[^0-9.-]", "", text)
     return pd.to_numeric(text, errors='coerce')
 
 
