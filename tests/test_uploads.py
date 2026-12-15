@@ -1,0 +1,73 @@
+from io import BytesIO
+
+import pandas as pd
+
+from app import read_upload
+from src.cleaning import clean_sales_data
+from src.metrics import calculate_kpis
+
+
+def named_buffer(payload: bytes, name: str) -> BytesIO:
+    buffer = BytesIO(payload)
+    buffer.name = name
+    return buffer
+
+
+def test_real_sample_csv_upload_parser_and_cleaning_pipeline():
+    csv_text = (
+        "Purchase Date,Total Sales Amount,Item Name,Town,Buyer ID,Quantity,Order Number\n"
+        '2026-01-05,"₹1,200.50",Notebook,Chennai,C001,2,ORD-001\n'
+        '2026-01-12,"₹850.00",Pen,Trichy,C002,5,ORD-002\n'
+        '2026-02-03,"₹2,450.75",Backpack,Chennai,C001,1,ORD-003\n'
+        '2026-02-18,"₹675.25",Notebook,Madurai,C003,3,ORD-004\n'
+        '2026-03-02,"₹3,100.00",Calculator,Coimbatore,C004,2,ORD-005\n'
+        '2026-03-19,"₹990.00",Pen,Trichy,C002,6,ORD-006\n'
+    )
+    uploaded = named_buffer(csv_text.encode("utf-8-sig"), "sample_sales_upload.csv")
+
+    raw = read_upload(uploaded)
+    cleaned, audit = clean_sales_data(raw)
+    kpis = calculate_kpis(cleaned)
+
+    assert set(["order_date", "sales", "product", "city", "customer_id", "quantity", "order_id"]).issubset(raw.columns)
+    assert len(cleaned) == 6
+    assert audit["output_rows"] == 6
+    assert kpis["revenue"] == 9266.50
+    assert kpis["orders"] == 6
+    assert kpis["units"] == 19
+
+
+def test_semicolon_delimited_csv_upload_is_detected():
+    csv_text = (
+        "Transaction Date;Net Sales;Product Name;City\n"
+        "2026-01-01;100.50;Notebook;Chennai\n"
+        "2026-01-02;200.00;Pen;Trichy\n"
+    )
+    uploaded = named_buffer(csv_text.encode("utf-8"), "semicolon_sales.csv")
+
+    raw = read_upload(uploaded)
+    cleaned, _ = clean_sales_data(raw)
+
+    assert len(cleaned) == 2
+    assert cleaned["sales"].tolist() == [100.50, 200.00]
+    assert cleaned["city"].tolist() == ["Chennai", "Trichy"]
+
+
+def test_excel_upload_parser_and_cleaning_pipeline():
+    source = pd.DataFrame({
+        "Invoice Date": ["2026-04-01", "2026-04-02"],
+        "Grand Total": [1250.0, 750.0],
+        "Item Name": ["Chair", "Desk"],
+        "Buyer ID": ["B1", "B2"],
+    })
+    workbook = BytesIO()
+    source.to_excel(workbook, index=False, engine="openpyxl")
+    uploaded = named_buffer(workbook.getvalue(), "sales_upload.xlsx")
+
+    raw = read_upload(uploaded)
+    cleaned, _ = clean_sales_data(raw)
+    kpis = calculate_kpis(cleaned)
+
+    assert len(cleaned) == 2
+    assert kpis["revenue"] == 2000.0
+    assert set(["order_date", "sales", "product", "customer_id"]).issubset(cleaned.columns)
