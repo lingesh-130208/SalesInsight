@@ -139,3 +139,20 @@ def test_missing_order_ids_are_counted_without_undercounting_customer_orders():
     assert summary.loc["C1", "revenue"] == 150.0
     assert calculate_kpis(data)["orders"] == 3
     assert repeat_customer_rate(data) == 50.0
+
+
+def test_cleaning_accepts_mixed_iso_and_localized_date_formats():
+    from src.cleaning import clean_sales_data
+
+    source = pd.DataFrame({
+        "Order Date": ["31/12/2026", "12/31/2026", "2026-11-30", "01/02/2026"],
+        "Sales": [100.0, 200.0, 300.0, 400.0],
+    })
+
+    cleaned, audit = clean_sales_data(source)
+
+    assert len(cleaned) == 4
+    assert cleaned["order_date"].dt.strftime("%Y-%m-%d").tolist() == [
+        "2026-12-31", "2026-12-31", "2026-11-30", "2026-02-01"
+    ]
+    assert audit["invalid_or_missing_date_or_sales"] == 0
