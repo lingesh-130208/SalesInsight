@@ -30,6 +30,9 @@ def test_all_dashboard_workspaces_render_without_streamlit_exceptions():
     app_path = Path(__file__).parents[1] / "app.py"
     app = AppTest.from_file(str(app_path), default_timeout=45).run()
     assert not app.exception
+    assert any(button.label == "Launch sample analytics  →" for button in app.button)
+    app.button[0].click().run()
+    assert not app.exception
 
     workspaces = [
         "Executive overview",
@@ -40,5 +43,5 @@ def test_all_dashboard_workspaces_render_without_streamlit_exceptions():
         "Business insights",
     ]
     for workspace in workspaces:
-        app.sidebar.radio[1].set_value(workspace).run()
+        app.sidebar.radio[0].set_value(workspace).run()
         assert not app.exception, f"Streamlit raised an exception on {workspace}"
