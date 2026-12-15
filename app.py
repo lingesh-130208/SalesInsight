@@ -17,7 +17,6 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from src.charts import monthly_revenue_figure, top_category_figure
 from src.cleaning import clean_sales_data, describe_data_quality, normalize_columns
 from src.customer import customer_summary, repeat_customer_rate
-from src.demo import make_demo_sales_data
 from src.insights import generate_insights
 from src.forecast import forecast_monthly_sales
 from src.metrics import calculate_kpis, monthly_sales, sales_by_category, sales_by_city, sales_by_country, top_products
@@ -109,7 +108,7 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict], source_label
     for item in insights:
         story.extend([Paragraph(escape(item["title"]), styles["Heading3"]), Paragraph(escape(item["detail"]), styles["BodyText"]), Spacer(1, 7)])
     story.append(Spacer(1, 10))
-    story.append(Paragraph("Generated from the selected dataset. Figures reflect the active filters. Demo mode uses synthetic sample transactions, not actual company sales.", styles["Italic"]))
+    story.append(Paragraph("Generated from the selected uploaded dataset. Figures reflect the active filters and the source file's reporting period.", styles["Italic"]))
     doc.build(story)
     return buffer.getvalue()
 
@@ -210,102 +209,29 @@ def render_brand() -> None:
 
 
 def main() -> None:
-    # The first visit is a choice screen, not an unsolicited dashboard.
+    """Run every workspace against the user's currently uploaded real dataset."""
     inject_motion_design()
     render_brand()
 
-    if "journey" not in st.session_state:
-        st.session_state.journey = "welcome"
+    st.header("Connect your sales data")
+    st.write("Upload a real CSV or Excel export to build your sales intelligence workspace.")
+    st.caption("CSV / XLSX / XLS · Multiple files · Every non-empty worksheet · Automatic column detection")
 
-    journey = st.session_state.journey
-    if journey == "welcome":
-        st.header("Your data. Your next move.")
-        st.write("Explore a realistic sample, or bring your own file. Your workspace is created only after you choose.")
-        st.caption("01  CHOOSE A STARTING POINT")
-        a, b = st.columns(2, gap="large")
-        with a:
-            with st.container(border=True):
-                st.subheader("◈  Explore the demo")
-                st.write("Step into a sample retail business and see how revenue, products, customers and trends connect.")
-                st.caption("Synthetic data · Ready instantly · Safe to explore")
-                if st.button("Launch sample analytics  →", key="start_demo", type="primary", use_container_width=True):
-                    st.session_state.journey = "demo"
-                    st.rerun()
-        with b:
-            with st.container(border=True):
-                st.subheader("↗  Upload your data")
-                st.write("Bring your own CSV or Excel workbook. We’ll inspect the structure, map familiar fields and prepare your analysis.")
-                st.caption("CSV / XLSX / XLS · Multiple files · No fixed template")
-                if st.button("Build my analytics  →", key="start_upload", use_container_width=True):
-                    st.session_state.journey = "upload"
-                    st.rerun()
-        st.divider()
-        with st.container(border=True):
-            st.subheader("Not ready with a file?")
-            st.write("Take a guided preview of the workflow using a sample retail scenario. Nothing is uploaded or stored.")
-            if st.button("Preview a guided sample", key="start_guided", use_container_width=True):
-                st.session_state.journey = "guided"
-                st.rerun()
-        st.caption("SalesInsight analyses uploaded historical data in this session. It does not connect to a live POS or ERP feed.")
+    uploads = st.file_uploader(
+        "Drop your sales file here or browse",
+        type=["csv", "xlsx", "xls"],
+        accept_multiple_files=True,
+        help="Upload transaction exports from your store, POS, e-commerce platform or ERP. Files are analysed in this session.",
+    )
+    st.caption("SalesInsight calculates every dashboard, chart, insight and forecast from the data you upload. It does not generate synthetic business results.")
+
+    if not uploads:
+        st.info("Upload one or more real sales files to open your workspace. Your files are processed for this session and are not saved as a permanent dataset.")
         return
-
-    if journey == "guided":
-        st.header("A guided retail preview")
-        st.write("Choose a business scenario to understand the kinds of questions the workspace helps answer.")
-        scenario = st.selectbox("Choose a sample business", ["Fashion retailer", "Grocery store", "Electronics shop", "General retail"])
-        st.info(f"{scenario} · Sample scenario uses synthetic retail transactions. The dataset is illustrative, not real business performance.")
-        left, right = st.columns(2)
-        with left:
-            st.markdown("**Questions you can explore**")
-            st.write("- Which products contribute most revenue?")
-            st.write("- How does sales performance change month to month?")
-            st.write("- Which customers return, and how often?")
-            st.write("- What does the data quality look like?")
-        with right:
-            st.markdown("**What the preview includes**")
-            st.write("- Executive performance overview")
-            st.write("- Product and location comparisons")
-            st.write("- Customer patterns and trend baseline")
-            st.write("- Downloadable CSV and PDF reports")
-        if st.button("Open interactive sample  →", type="primary", use_container_width=True):
-            st.session_state.journey = "demo"
-            st.rerun()
-        if st.button("← Back to start"):
-            st.session_state.journey = "welcome"
-            st.rerun()
-        return
-
-    data_mode = "Explore demo data" if journey == "demo" else "Upload my data"
-    uploads = []
-    if journey == "upload":
-        st.header("Bring your data into focus")
-        st.write("Tell us what you’re uploading. This helps set expectations; column detection still checks the actual file.")
-        data_kind = st.selectbox(
-            "What kind of data is this?",
-            ["Retail / store sales", "E-commerce orders", "POS transaction export", "Other sales or revenue data"],
-            help="The current analytics workspace is designed for transaction-level sales and revenue data.",
-        )
-        st.caption(f"Selected data type: {data_kind} · SalesInsight can calculate line sales automatically from quantity × unit price when needed.")
-        uploads = st.file_uploader(
-            "Drop your sales file here or browse",
-            type=["csv", "xlsx", "xls"],
-            accept_multiple_files=True,
-            help="Every non-empty worksheet in an Excel workbook is included. Multiple files are combined when their columns can be aligned.",
-        )
-        st.caption("No fixed template. Common date, revenue, quantity and unit-price headers are detected automatically. Sales totals can be calculated from quantity × unit price.")
-        if not uploads:
-            st.info("Your workspace will appear here after you add a CSV or Excel file. Files are processed for this session and are not saved as a permanent dataset.")
-            if st.button("← Back to start"):
-                st.session_state.journey = "welcome"
-                st.rerun()
-            return
 
     with st.sidebar:
         st.title("SalesInsight")
         st.caption("RETAIL INTELLIGENCE")
-        if st.button("← Change data source", use_container_width=True):
-            st.session_state.journey = "welcome"
-            st.rerun()
         st.divider()
         page = st.radio(
             "Workspace",
@@ -313,12 +239,9 @@ def main() -> None:
         )
 
     try:
-        if data_mode == "Explore demo data":
-            raw = make_demo_sales_data()
-        else:
-            normalized_files = [read_upload(file) for file in uploads]
-            raw = pd.concat(normalized_files, ignore_index=True, sort=False)
-        mapped = map_required_columns(raw) if data_mode == "Upload my data" else raw
+        normalized_files = [read_upload(file) for file in uploads]
+        raw = pd.concat(normalized_files, ignore_index=True, sort=False)
+        mapped = map_required_columns(raw)
         if mapped is None:
             return
         data, audit = clean_sales_data(mapped)
@@ -330,11 +253,7 @@ def main() -> None:
         st.error("No valid transactions remain after cleaning. Review the required date and sales fields.")
         return
 
-    if data_mode == "Explore demo data":
-        st.info("DEMO MODE · Synthetic sample transactions are generated for product exploration. They are not real customer or company sales.")
-        st.download_button("Download synthetic demo CSV", raw.to_csv(index=False).encode("utf-8"), file_name="salesinsight_synthetic_demo.csv", mime="text/csv")
-    else:
-        st.success(f"Loaded {len(uploads)} file(s) · {len(raw):,} source rows.")
+    st.success(f"Loaded {len(uploads)} file(s) · {len(raw):,} source rows · {len(data):,} cleaned transactions.")
 
     min_date, max_date = data.order_date.min().date(), data.order_date.max().date()
     with st.sidebar:
@@ -342,7 +261,7 @@ def main() -> None:
         st.subheader("Global filters")
         selected_range = st.date_input("Order date range", value=(min_date, max_date), min_value=min_date, max_value=max_date)
         category_values = sorted(data.category.dropna().astype(str).unique()) if "category" in data else []
-        selected_categories = st.multiselect("Categories", category_values, default=category_values)
+        selected_categories = st.multiselect("Categories", category_values, default=category_values) if category_values else []
 
     filtered = data.copy()
     if isinstance(selected_range, (tuple, list)) and len(selected_range) == 2:
@@ -356,6 +275,8 @@ def main() -> None:
         return
 
     kpis = calculate_kpis(filtered)
+    countries = sales_by_country(filtered, limit=15)
+
     if page == "Executive overview":
         st.subheader("Executive overview")
         cols = st.columns(4)
@@ -379,15 +300,14 @@ def main() -> None:
                 fig = px.pie(category, names="category", values="revenue", hole=.58, template="plotly_dark")
                 fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
                 st.plotly_chart(fig, width="stretch")
+            elif not countries.empty:
+                st.subheader("Revenue by country")
+                st.caption("Country breakdown is shown because the uploaded data has no product category field.")
+                fig = px.pie(countries, names="country", values="revenue", hole=.58, template="plotly_dark")
+                fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+                st.plotly_chart(fig, width="stretch")
             else:
-                countries = sales_by_country(filtered, limit=10)
-                if not countries.empty:
-                    st.subheader("Revenue by country")
-                    fig = px.pie(countries, names="country", values="revenue", hole=.58, template="plotly_dark")
-                    fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-                    st.plotly_chart(fig, width="stretch")
-                else:
-                    st.caption("Neither category nor country field is available.")
+                st.caption("Category and country breakdowns are unavailable because those fields are absent from the uploaded data.")
         st.subheader("Monthly revenue — Matplotlib")
         mpl_fig = monthly_revenue_figure(filtered)
         st.pyplot(mpl_fig, width="stretch")
@@ -401,8 +321,10 @@ def main() -> None:
         cities = sales_by_city(filtered, limit=15)
         with left:
             st.markdown("**Top products by revenue**")
-            st.dataframe(products, hide_index=True, width="stretch")
-            if not products.empty:
+            if products.empty:
+                st.info("Product analysis requires a product or item description column.")
+            else:
+                st.dataframe(products, hide_index=True, width="stretch")
                 st.plotly_chart(px.bar(products.sort_values("revenue"), x="revenue", y="product", orientation="h", template="plotly_white"), width="stretch")
         with right:
             if not cities.empty:
@@ -411,17 +333,18 @@ def main() -> None:
                 st.plotly_chart(px.bar(cities.sort_values("revenue"), x="revenue", y="city", orientation="h", template="plotly_white"), width="stretch")
             elif not countries.empty:
                 st.markdown("**Top countries by revenue**")
-                st.caption("This dataset provides country, not city, so geographic analysis is shown at country level.")
+                st.caption("The uploaded dataset provides country, not city, so this view uses country-level geography.")
                 st.dataframe(countries, hide_index=True, width="stretch")
                 st.plotly_chart(px.bar(countries.sort_values("revenue"), x="revenue", y="country", orientation="h", template="plotly_white"), width="stretch")
             else:
-                st.info("No city or country field was found in this dataset.")
+                st.info("Geographic analysis requires a city or country column in the uploaded data.")
         category = sales_by_category(filtered)
         if not category.empty:
             st.subheader("Category contribution")
             mpl_fig = top_category_figure(filtered)
-            st.pyplot(mpl_fig, width="stretch")
-            plt.close(mpl_fig)
+            if mpl_fig is not None:
+                st.pyplot(mpl_fig, width="stretch")
+                plt.close(mpl_fig)
 
     elif page == "Customer intelligence":
         st.subheader("Customer intelligence")
@@ -436,12 +359,11 @@ def main() -> None:
             c.metric("Revenue per customer", money(float(customers.revenue.mean())))
             st.markdown("**Highest-value customers**")
             st.dataframe(customers.head(20), hide_index=True, width="stretch")
-            if "orders" in customers:
-                st.plotly_chart(px.histogram(customers, x="orders", nbins=20, title="Customer order frequency", template="plotly_white"), width="stretch")
+            st.plotly_chart(px.histogram(customers, x="orders", nbins=20, title="Customer order frequency", template="plotly_white"), width="stretch")
 
     elif page == "Sales forecasting":
         st.subheader("Monthly sales forecasting")
-        st.caption("A transparent linear-trend baseline is evaluated on the latest chronological holdout months before producing a short-horizon estimate.")
+        st.caption("A transparent linear-trend baseline is evaluated on the latest chronological holdout months before producing a short-horizon estimate from your uploaded data.")
         try:
             result = forecast_monthly_sales(filtered, horizon=3)
             m1, m2, m3 = st.columns(3)
@@ -449,10 +371,6 @@ def main() -> None:
             m2.metric("Holdout RMSE", money(result["metrics"]["rmse"]))
             m3.metric("Holdout MAPE", f'{result["metrics"]["mape"]:.1f}%' if result["metrics"]["mape"] is not None else "Not defined")
             st.markdown(f'**Model:** {result["model"]} · **Training months:** {result["train_months"]} · **Test months:** {result["test_months"]}')
-            comparison = pd.concat([
-                result["evaluation"][["month", "actual_sales"]].rename(columns={"actual_sales": "sales"}).assign(series="Actual (holdout)"),
-                result["evaluation"][["month", "predicted_sales"]].rename(columns={"predicted_sales": "sales"}).assign(series="Predicted (holdout)"),
-            ], ignore_index=True)
             forecast_chart = pd.concat([
                 result["history"].assign(series="Historical sales").rename(columns={"sales": "value"}),
                 result["forecast"].rename(columns={"forecast_sales": "value"}).assign(series="Forecast"),
@@ -463,9 +381,9 @@ def main() -> None:
             st.markdown("**Forecast output**")
             st.dataframe(result["forecast"].round(2), hide_index=True, width="stretch")
             st.download_button("Download forecast CSV", result["forecast"].to_csv(index=False).encode("utf-8"), file_name="salesinsight_monthly_forecast.csv", mime="text/csv")
-            st.warning("This is an educational trend baseline, not a production demand-planning model. Forecasts can be inaccurate when seasonality, promotions, stockouts or structural changes are present.")
+            st.warning("Forecasts are estimates from historical patterns, not live predictions. Seasonality, promotions, stockouts and structural changes can reduce accuracy.")
         except ValueError as exc:
-            st.info(str(exc) + " Expand the date range or upload a longer sales history to use this module.")
+            st.info(str(exc) + " Upload a longer sales history to use this module.")
 
     elif page == "Data laboratory":
         st.subheader("Data laboratory")
@@ -480,7 +398,7 @@ def main() -> None:
 
     elif page == "Business insights":
         st.subheader("Business insights")
-        st.caption("Rule-based observations generated from the current filtered dataset.")
+        st.caption("Rule-based observations generated from the currently uploaded and filtered dataset.")
         insight_items = generate_insights(filtered)
         if not insight_items:
             st.info("There is not enough valid data to generate observations for the current selection.")
@@ -488,15 +406,15 @@ def main() -> None:
             for index, item in enumerate(insight_items, start=1):
                 st.markdown(f"**{index}. {item['title']}**")
                 st.write(item["detail"])
-        st.info("These are descriptive signals, not causal explanations or forecasts. Validate business context before acting.")
+        st.info("These are descriptive signals, not causal explanations or guaranteed forecasts. Validate business context before acting.")
 
     st.divider()
     with st.expander("Transaction explorer"):
         st.dataframe(filtered, hide_index=True, width="stretch")
-        st.download_button("Download filtered transactions (CSV)", data=filtered.to_csv(index=False).encode("utf-8"), file_name="salesinsight_filtered.csv", mime="text/csv", key="filtered_csv")
-    source_label = "Synthetic demo data" if data_mode == "Explore demo data" else f"Uploaded files ({len(uploads)})"
+        st.download_button("Download filtered transactions (CSV)", filtered.to_csv(index=False).encode("utf-8"), file_name="salesinsight_filtered.csv", mime="text/csv", key="filtered_csv")
+    source_label = ", ".join(file.name for file in uploads)
     st.download_button("Download executive PDF report", data=build_pdf(filtered, kpis, generate_insights(filtered), source_label), file_name="salesinsight_report.pdf", mime="application/pdf")
-    st.caption(f"Data refreshed in this session: {pd.Timestamp.now().strftime('%d %b %Y, %H:%M:%S')} · Interactive analysis of the selected dataset; this is not a live transaction feed.")
+    st.caption(f"Dataset loaded in this session: {pd.Timestamp.now().strftime('%d %b %Y, %H:%M:%S')} · Analytics reflect the uploaded snapshot; upload a refreshed export to update results.")
 
 
 if __name__ == "__main__":
