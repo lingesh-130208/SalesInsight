@@ -8,3 +8,4 @@ def test_app_starts_without_uploaded_file():
     app = AppTest.from_file(str(entrypoint)).run()
     assert not app.exception
     assert any("DEMO MODE" in str(item.value) for item in app.info)
+    assert len(app.metric) == 4
