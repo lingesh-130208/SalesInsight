@@ -36,6 +36,12 @@ The sample is deliberately small and uses different business-friendly headers. I
 
 The sample contains only three months of history, so forecasting is correctly disabled for it. Upload at least five months of usable history to evaluate and generate the trend baseline.
 
+## No dataset? Start with the full-year practice file
+
+If you do not have an assignment dataset yet, download [the 12-month synthetic sales dataset](examples/sample_sales_12_months.csv) and upload it to the live app. It contains 72 transactions across 12 months, with products, categories, cities, customer IDs, quantities and order IDs. It is designed to exercise the main dashboard, customer/product/geography views, data laboratory, PDF/CSV exports and the three-month trend forecast.
+
+This is practice data generated for software validation. It is **not Codomax-provided data**, and its results must not be submitted as actual company findings. The shorter [six-row sample](examples/sample_sales_upload.csv) remains available for a quick parser check.
+
 ## Internship notebook (Google Colab)
 
 Open [the Week 2 analysis notebook](notebooks/Week2_Sales_Data_Analysis.ipynb) in GitHub and choose **Open in Colab**, or upload the notebook to Google Colab. It includes upload, schema normalization, cleaning audit, KPIs, monthly analysis, product/category/city summaries, Matplotlib charts, missing-value profiling and cleaned CSV export.
