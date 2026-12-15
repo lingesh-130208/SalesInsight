@@ -144,19 +144,19 @@ def main() -> None:
             if not monthly.empty:
                 fig = px.line(monthly, x="month", y="revenue", markers=True, template="plotly_white")
                 fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), yaxis_title="Revenue", xaxis_title="")
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
         with right:
             st.subheader("Revenue by category")
             category = sales_by_category(filtered)
             if not category.empty:
                 fig = px.pie(category, names="category", values="revenue", hole=.58, template="plotly_white")
                 fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             else:
                 st.caption("Category field not available.")
         st.subheader("Monthly revenue — Matplotlib")
         mpl_fig = monthly_revenue_figure(filtered)
-        st.pyplot(mpl_fig, use_container_width=True)
+        st.pyplot(mpl_fig, width="stretch")
         plt.close(mpl_fig)
         st.caption(f"Showing {len(filtered):,} cleaned transactions from {filtered.order_date.min().date()} to {filtered.order_date.max().date()}.")
 
@@ -167,21 +167,21 @@ def main() -> None:
         cities = sales_by_city(filtered, limit=15)
         with left:
             st.markdown("**Top products by revenue**")
-            st.dataframe(products, hide_index=True, use_container_width=True)
+            st.dataframe(products, hide_index=True, width="stretch")
             if not products.empty:
-                st.plotly_chart(px.bar(products.sort_values("revenue"), x="revenue", y="product", orientation="h", template="plotly_white"), use_container_width=True)
+                st.plotly_chart(px.bar(products.sort_values("revenue"), x="revenue", y="product", orientation="h", template="plotly_white"), width="stretch")
         with right:
             st.markdown("**Top cities by revenue**")
             if cities.empty:
                 st.info("A city column was not found. Geographic values are never inferred from country or region.")
             else:
-                st.dataframe(cities, hide_index=True, use_container_width=True)
-                st.plotly_chart(px.bar(cities.sort_values("revenue"), x="revenue", y="city", orientation="h", template="plotly_white"), use_container_width=True)
+                st.dataframe(cities, hide_index=True, width="stretch")
+                st.plotly_chart(px.bar(cities.sort_values("revenue"), x="revenue", y="city", orientation="h", template="plotly_white"), width="stretch")
         category = sales_by_category(filtered)
         if not category.empty:
             st.subheader("Category contribution")
             mpl_fig = top_category_figure(filtered)
-            st.pyplot(mpl_fig, use_container_width=True)
+            st.pyplot(mpl_fig, width="stretch")
             plt.close(mpl_fig)
 
     elif page == "Customer intelligence":
@@ -196,19 +196,19 @@ def main() -> None:
             b.metric("Repeat customer rate", f"{rate:.1f}%" if rate is not None else "—")
             c.metric("Revenue per customer", money(float(customers.revenue.mean())))
             st.markdown("**Highest-value customers**")
-            st.dataframe(customers.head(20), hide_index=True, use_container_width=True)
+            st.dataframe(customers.head(20), hide_index=True, width="stretch")
             if "orders" in customers:
-                st.plotly_chart(px.histogram(customers, x="orders", nbins=20, title="Customer order frequency", template="plotly_white"), use_container_width=True)
+                st.plotly_chart(px.histogram(customers, x="orders", nbins=20, title="Customer order frequency", template="plotly_white"), width="stretch")
 
     elif page == "Data laboratory":
         st.subheader("Data laboratory")
         st.write(f"Original rows: **{len(raw):,}** · Cleaned rows: **{len(data):,}** · Removed rows: **{audit['removed_total']:,}**")
         st.markdown("**Cleaning audit**")
-        st.dataframe(pd.DataFrame([{"check": key.replace("_", " ").title(), "rows": value} for key, value in audit.items()]), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame([{"check": key.replace("_", " ").title(), "rows": value} for key, value in audit.items()]), hide_index=True, width="stretch")
         st.markdown("**Column quality profile**")
-        st.dataframe(describe_data_quality(data), hide_index=True, use_container_width=True)
+        st.dataframe(describe_data_quality(data), hide_index=True, width="stretch")
         st.markdown("**Cleaned data preview**")
-        st.dataframe(data.head(100), hide_index=True, use_container_width=True)
+        st.dataframe(data.head(100), hide_index=True, width="stretch")
         st.download_button("Download all cleaned transactions (CSV)", data.to_csv(index=False).encode("utf-8"), file_name="salesinsight_cleaned.csv", mime="text/csv")
 
     elif page == "Business insights":
@@ -222,7 +222,7 @@ def main() -> None:
 
     st.divider()
     with st.expander("Transaction explorer"):
-        st.dataframe(filtered, hide_index=True, use_container_width=True)
+        st.dataframe(filtered, hide_index=True, width="stretch")
         st.download_button("Download filtered transactions (CSV)", data=filtered.to_csv(index=False).encode("utf-8"), file_name="salesinsight_filtered.csv", mime="text/csv", key="filtered_csv")
     source_label = "Synthetic demo data" if data_mode == "Explore demo data" else f"Uploaded files ({len(uploads)})"
     st.download_button("Download executive PDF report", data=build_pdf(filtered, kpis, generate_insights(filtered), source_label), file_name="salesinsight_report.pdf", mime="application/pdf")
