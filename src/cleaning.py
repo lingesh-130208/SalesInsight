@@ -44,7 +44,7 @@ def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]
 
     data["order_date"] = pd.to_datetime(data["order_date"], errors="coerce")
     data["sales"] = pd.to_numeric(
-        data["sales"].astype(str).str.replace(r"[^0-9.\\-]", "", regex=True),
+        data["sales"].astype(str).str.replace(r"[^0-9.-]", "", regex=True),
         errors="coerce",
     )
     invalid = data["order_date"].isna() | data["sales"].isna()
