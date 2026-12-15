@@ -122,7 +122,11 @@ def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int |
             f"Available columns: {available}. Rename the relevant headers or choose them in the column-mapping step."
         )
 
-    data["order_date"] = pd.to_datetime(data["order_date"], errors="coerce", dayfirst=False)
+    # Accept mixed ISO and localized date strings. For ambiguous numeric dates,
+    # prefer day-first, which is common in many retail exports outside the US.
+    data["order_date"] = pd.to_datetime(
+        data["order_date"], format="mixed", errors="coerce", dayfirst=True
+    )
     data["sales"] = data["sales"].map(_parse_amount)
     invalid = data["order_date"].isna() | data["sales"].isna()
     audit["invalid_or_missing_date_or_sales"] = int(invalid.sum())
