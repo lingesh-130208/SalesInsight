@@ -20,7 +20,7 @@ from src.customer import customer_summary, repeat_customer_rate
 from src.demo import make_demo_sales_data
 from src.insights import generate_insights
 from src.forecast import forecast_monthly_sales
-from src.metrics import calculate_kpis, monthly_sales, sales_by_category, sales_by_city, top_products
+from src.metrics import calculate_kpis, monthly_sales, sales_by_category, sales_by_city, sales_by_country, top_products
 
 st.set_page_config(page_title="SalesInsight | Retail Intelligence", page_icon="📊", layout="wide")
 
@@ -373,14 +373,21 @@ def main() -> None:
                 fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), yaxis_title="Revenue", xaxis_title="", hovermode="x unified", transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
                 st.plotly_chart(fig, width="stretch")
         with right:
-            st.subheader("Revenue by category")
             category = sales_by_category(filtered)
             if not category.empty:
+                st.subheader("Revenue by category")
                 fig = px.pie(category, names="category", values="revenue", hole=.58, template="plotly_dark")
                 fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
                 st.plotly_chart(fig, width="stretch")
             else:
-                st.caption("Category field not available.")
+                countries = sales_by_country(filtered, limit=10)
+                if not countries.empty:
+                    st.subheader("Revenue by country")
+                    fig = px.pie(countries, names="country", values="revenue", hole=.58, template="plotly_dark")
+                    fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+                    st.plotly_chart(fig, width="stretch")
+                else:
+                    st.caption("Neither category nor country field is available.")
         st.subheader("Monthly revenue — Matplotlib")
         mpl_fig = monthly_revenue_figure(filtered)
         st.pyplot(mpl_fig, width="stretch")
@@ -398,12 +405,17 @@ def main() -> None:
             if not products.empty:
                 st.plotly_chart(px.bar(products.sort_values("revenue"), x="revenue", y="product", orientation="h", template="plotly_white"), width="stretch")
         with right:
-            st.markdown("**Top cities by revenue**")
-            if cities.empty:
-                st.info("A city column was not found. Geographic values are never inferred from country or region.")
-            else:
+            if not cities.empty:
+                st.markdown("**Top cities by revenue**")
                 st.dataframe(cities, hide_index=True, width="stretch")
                 st.plotly_chart(px.bar(cities.sort_values("revenue"), x="revenue", y="city", orientation="h", template="plotly_white"), width="stretch")
+            elif not countries.empty:
+                st.markdown("**Top countries by revenue**")
+                st.caption("This dataset provides country, not city, so geographic analysis is shown at country level.")
+                st.dataframe(countries, hide_index=True, width="stretch")
+                st.plotly_chart(px.bar(countries.sort_values("revenue"), x="revenue", y="country", orientation="h", template="plotly_white"), width="stretch")
+            else:
+                st.info("No city or country field was found in this dataset.")
         category = sales_by_category(filtered)
         if not category.empty:
             st.subheader("Category contribution")
