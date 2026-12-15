@@ -41,7 +41,7 @@ def _parse_amount(value: Any) -> float:
     return pd.to_numeric(text, errors='coerce')
 
 
-def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int | float]]:
     """Normalize columns and remove rows that cannot support valid sales analysis."""
     data = normalize_columns(frame)
     audit: dict[str, int] = {"input_rows": int(len(data))}
