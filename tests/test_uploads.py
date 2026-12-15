@@ -3,7 +3,7 @@ from io import BytesIO
 import pandas as pd
 
 from app import read_upload
-from src.cleaning import clean_sales_data
+from src.cleaning import clean_sales_data, normalize_columns
 from src.metrics import calculate_kpis
 
 
