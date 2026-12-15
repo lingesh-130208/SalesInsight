@@ -39,8 +39,8 @@ ALIASES: dict[str, tuple[str, ...]] = {
 def _key(value: Any) -> str:
     # Split camel/PascalCase headers before lowercasing:
     # InvoiceDate -> invoice date, UnitPrice -> unit price.
-    text = re.sub(r"([a-z0-9])([A-Z])", r"\\1 \\2", str(value).strip())
-    text = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\\1 \\2", text)
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", str(value).strip())
+    text = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text)
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 def _canonical_for(column: Any) -> str | None:
