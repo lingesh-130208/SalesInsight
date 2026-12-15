@@ -29,6 +29,11 @@ def generate_insights(data: pd.DataFrame) -> list[dict[str, str]]:
         if len(cities):
             insights.append({"title": "Leading city",
                              "detail": f"{cities.index[0]} records the highest city-level revenue in the selected data."})
+    elif "country" in data:
+        countries = data.dropna(subset=["country"]).groupby("country")["sales"].sum().sort_values(ascending=False)
+        if len(countries):
+            insights.append({"title": "Leading country",
+                             "detail": f"{countries.index[0]} records the highest country-level revenue in the selected data."})
     if "category" in data:
         categories = data.dropna(subset=["category"]).groupby("category")["sales"].sum().sort_values(ascending=False)
         if len(categories):
