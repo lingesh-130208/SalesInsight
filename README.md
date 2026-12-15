@@ -6,7 +6,8 @@ SalesInsight is a portfolio-ready retail analytics workspace built with Python, 
 
 ## Features
 
-- **Executive overview:** revenue, orders, units, average order value and monthly revenue trends.
+- **Instant demo mode:** opens with clearly labelled synthetic transactions so reviewers can explore immediately without uploading a file.
+- **Executive overview:** net sales, orders, units, average order value and monthly trends.
 - **Product intelligence:** product rankings and category contribution.
 - **Geographic intelligence:** city-level revenue rankings when the source includes a city column.
 - **Customer intelligence:** customer value, order frequency and repeat-customer rate when customer IDs exist.
@@ -21,12 +22,12 @@ Open [`notebooks/Week2_Sales_Data_Analysis.ipynb`](notebooks/Week2_Sales_Data_An
 
 ## Run locally
 
-Python 3.10+ is recommended.
+Python 3.11 is recommended. The default launch opens the synthetic demo; switch to **Upload my data** to analyze your own CSV/Excel files.
 
 ```bash
 python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 streamlit run app.py
 ```
 
@@ -53,11 +54,25 @@ Optional recognized fields include quantity, product, category, city, order ID a
 - City and customer analysis are only shown when the relevant source fields exist. The app does not invent geographic or customer attributes.
 - Average order value is revenue divided by distinct order IDs when an order ID exists; otherwise each valid row is treated as one order.
 - Business insights are descriptive, rule-based observations. They do not establish causation or forecast future sales.
-- The application analyzes uploaded historical files; it is not a live transaction-streaming system.
+- Demo mode generates synthetic example transactions. Uploaded files are analyzed as historical data; this is not a live transaction-streaming integration. The refresh timestamp reflects the current app session.
 
 ## Deployment
 
-The app is compatible with Streamlit Community Cloud. Create a new app from this GitHub repository, select the `main` branch and `app.py` as the entry point, then deploy. No API keys or secrets are required.
+### Streamlit Community Cloud
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io/) with GitHub and authorize access to this public repository.
+2. Choose **Create app** → **Yup, I have an app**.
+3. Select repository `lingesh-130208/SalesInsight`, branch `main`, and entrypoint `app.py`.
+4. Deploy. No API keys or secrets are required.
+
+### Docker / self-hosting
+
+```bash
+docker build -t salesinsight .
+docker run --rm -p 8501:8501 salesinsight
+```
+
+The included Dockerfile exposes Streamlit on port 8501 and provides a container health check. `Procfile` is included for platforms that support process declarations. `runtime.txt` pins Python 3.11.
 
 ## Quality checks
 
