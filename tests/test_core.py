@@ -1,8 +1,12 @@
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
 from src.cleaning import clean_sales_data, normalize_columns
+from src.customer import customer_summary, repeat_customer_rate
 from src.metrics import calculate_kpis, monthly_sales, sales_by_city
+
 
 def sample_data():
     return pd.DataFrame({
@@ -14,9 +18,11 @@ def sample_data():
         "Order ID": ["O1", "O2", "O3"],
     })
 
+
 def test_normalize_columns():
     result = normalize_columns(pd.DataFrame(columns=["Order Date", "Total Amount", "City"]))
     assert list(result.columns) == ["order_date", "sales", "city"]
+
 
 def test_cleaning_audit():
     raw = sample_data()
@@ -24,6 +30,7 @@ def test_cleaning_audit():
     cleaned, audit = clean_sales_data(raw)
     assert len(cleaned) == 3
     assert audit["invalid_or_missing_date_or_sales"] == 1
+
 
 def test_kpis():
     cleaned, _ = clean_sales_data(sample_data())
@@ -33,14 +40,17 @@ def test_kpis():
     assert kpis["units"] == 10
     assert round(kpis["average_order_value"], 2) == 166.67
 
+
 def test_monthly_sales():
     cleaned, _ = clean_sales_data(sample_data())
     assert monthly_sales(cleaned)["revenue"].tolist() == [350, 150]
+
 
 def test_city_is_not_fabricated():
     cleaned, _ = clean_sales_data(sample_data())
     assert sales_by_city(cleaned).iloc[0]["city"] == "Chennai"
     assert sales_by_city(cleaned.drop(columns=["city"])).empty
+
 
 def test_missing_required_fields():
     with pytest.raises(ValueError, match="Required field"):
@@ -66,3 +76,23 @@ def test_decimal_comma_amount_is_parsed():
     raw = pd.DataFrame({"Date": ["2026-01-01"], "Revenue": ["45,06"]})
     cleaned, _ = clean_sales_data(raw)
     assert cleaned["sales"].iloc[0] == 45.06
+
+
+def test_repository_sample_upload_produces_expected_business_metrics():
+    sample_path = Path(__file__).resolve().parents[1] / "examples" / "sample_sales_upload.csv"
+    raw = pd.read_csv(sample_path, encoding="utf-8-sig")
+    cleaned, audit = clean_sales_data(raw)
+
+    kpis = calculate_kpis(cleaned)
+    customers = customer_summary(cleaned)
+
+    assert len(cleaned) == 6
+    assert audit["output_rows"] == 6
+    assert audit["invalid_or_missing_date_or_sales"] == 0
+    assert kpis["revenue"] == 9266.50
+    assert kpis["orders"] == 6
+    assert kpis["units"] == 19
+    assert round(kpis["average_order_value"], 2) == 1544.42
+    assert len(customers) == 4
+    assert round(repeat_customer_rate(cleaned), 2) == 50.00
+    assert sales_by_city(cleaned).iloc[0]["city"] == "Chennai"
