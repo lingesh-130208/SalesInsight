@@ -26,6 +26,7 @@ ALIASES: dict[str, tuple[str, ...]] = {
     ),
     "category": ("category", "product category", "sub category", "subcategory", "department"),
     "city": ("city", "town", "customer city", "shipping city", "billing city"),
+    "country": ("country", "customer country", "shipping country", "billing country"),
     "order_id": (
         "order id", "order number", "invoice", "invoice no", "invoiceno", "transaction id",
         "bill number", "receipt id", "sale id", "reference",
@@ -162,7 +163,7 @@ def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int |
     data = data.drop_duplicates().copy()
     audit["duplicate_rows"] = int(before - len(data))
 
-    for column in ("product", "category", "city", "order_id", "customer_id"):
+    for column in ("product", "category", "city", "country", "order_id", "customer_id"):
         if column in data.columns:
             data[column] = data[column].astype("string").str.strip().replace("", pd.NA)
 
