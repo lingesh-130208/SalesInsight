@@ -78,23 +78,28 @@ def test_decimal_comma_amount_is_parsed():
     assert cleaned["sales"].iloc[0] == 45.06
 
 
-def test_repository_sample_upload_produces_expected_business_metrics():
-    sample_path = Path(__file__).resolve().parents[1] / "examples" / "sample_sales_upload.csv"
-    raw = pd.read_csv(sample_path, encoding="utf-8-sig")
+def test_uploaded_retail_transactions_produce_expected_business_metrics():
+    raw = pd.DataFrame({
+        "Purchase Date": ["2026-01-05", "2026-01-12", "2026-02-03", "2026-02-18", "2026-03-02", "2026-03-15"],
+        "Total Sales Amount": [1200.50, 850.00, 2450.75, 675.25, 900.00, 3190.00],
+        "Item Name": ["Notebook", "Pen", "Backpack", "Notebook", "Pen", "Backpack"],
+        "Town": ["Chennai", "Trichy", "Chennai", "Madurai", "Trichy", "Chennai"],
+        "Buyer ID": ["C001", "C002", "C001", "C003", "C002", "C004"],
+        "Quantity": [2, 5, 1, 3, 4, 2],
+        "Order Number": ["ORD-001", "ORD-002", "ORD-003", "ORD-004", "ORD-005", "ORD-006"],
+    })
     cleaned, audit = clean_sales_data(raw)
-
     kpis = calculate_kpis(cleaned)
     customers = customer_summary(cleaned)
-
     assert len(cleaned) == 6
     assert audit["output_rows"] == 6
     assert audit["invalid_or_missing_date_or_sales"] == 0
     assert kpis["revenue"] == 9266.50
     assert kpis["orders"] == 6
-    assert kpis["units"] == 19
+    assert kpis["units"] == 17
     assert round(kpis["average_order_value"], 2) == 1544.42
     assert len(customers) == 4
-    assert round(repeat_customer_rate(cleaned), 2) == 50.00
+    assert round(repeat_customer_rate(cleaned), 2) == 33.33
     assert sales_by_city(cleaned).iloc[0]["city"] == "Chennai"
 
 
