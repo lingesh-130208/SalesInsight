@@ -63,7 +63,7 @@ def forecast_monthly_sales(data: pd.DataFrame, horizon: int = 3) -> dict:
     })
     forecast = pd.DataFrame({"month": future_dates, "forecast_sales": future_values})
     return {
-        "history": series.rename("sales").reset_index(names="month"),
+        "history": series.rename("sales").rename_axis("month").reset_index(),
         "evaluation": evaluation,
         "forecast": forecast,
         "metrics": {"mae": mae, "rmse": rmse, "mape": mape},
