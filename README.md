@@ -17,26 +17,45 @@ SalesInsight is a portfolio-ready retail analytics workspace built with Python, 
 - **Reporting:** downloadable filtered CSV and PDF executive summary.
 - **Interactive analysis:** global date/category filters and Plotly charts; Matplotlib charts are included for the internship's visualization requirement.
 
+## Try a real upload
+
+Download [the sample sales CSV](examples/sample_sales_upload.csv), open the live app at [salesinsight-lingesh.streamlit.app](https://salesinsight-lingesh.streamlit.app/), choose **Upload my data**, and upload the CSV. The app should recognize its alternative headers automatically.
+
+The sample is deliberately small and uses different business-friendly headers. Its expected validation results are:
+
+| Check | Expected result |
+|---|---:|
+| Cleaned transactions | 6 |
+| Net sales | 9,266.50 |
+| Orders | 6 |
+| Units | 19 |
+| Average order value | 1,544.42 |
+| Unique customers | 4 |
+| Repeat customer rate | 50.0% |
+| Highest-revenue city | Chennai |
+
+The sample contains only three months of history, so forecasting is correctly disabled for it. Upload at least five months of usable history to evaluate and generate the trend baseline.
+
 ## Internship notebook (Google Colab)
 
-Open [`notebooks/Week2_Sales_Data_Analysis.ipynb`](notebooks/Week2_Sales_Data_Analysis.ipynb) in GitHub and choose **Open in Colab**, or upload the notebook to Google Colab. It includes upload, schema normalization, cleaning audit, KPIs, monthly analysis, product/category/city summaries, Matplotlib charts, missing-value profiling and cleaned CSV export.
+Open [the Week 2 analysis notebook](notebooks/Week2_Sales_Data_Analysis.ipynb) in GitHub and choose **Open in Colab**, or upload the notebook to Google Colab. It includes upload, schema normalization, cleaning audit, KPIs, monthly analysis, product/category/city summaries, Matplotlib charts, missing-value profiling and cleaned CSV export.
 
 ## Run locally
 
 Python 3.11 is recommended. The default launch opens the synthetic demo; switch to **Upload my data** to analyze your own CSV/Excel files.
 
-```bash
+\`\`\`bash
 python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
 pip install -r requirements-dev.txt
 streamlit run app.py
-```
+\`\`\`
 
 Run automated tests:
 
-```bash
+\`\`\`bash
 pytest -q
-```
+\`\`\`
 
 ## Input data
 
@@ -64,17 +83,17 @@ Optional recognized fields include quantity, product, category, city, order ID a
 
 1. Sign in at [share.streamlit.io](https://share.streamlit.io/) with GitHub and authorize access to this public repository.
 2. Choose **Create app** → **Yup, I have an app**.
-3. Select repository `lingesh-130208/SalesInsight`, branch `main`, and entrypoint `app.py`.
+3. Select repository lingesh-130208/SalesInsight, branch main, and entrypoint app.py.
 4. Deploy. No API keys or secrets are required.
 
 ### Docker / self-hosting
 
-```bash
+\`\`\`bash
 docker build -t salesinsight .
 docker run --rm -p 8501:8501 salesinsight
-```
+\`\`\`
 
-The included Dockerfile exposes Streamlit on port 8501 and provides a container health check. `Procfile` is included for platforms that support process declarations. `runtime.txt` pins Python 3.11.
+The included Dockerfile exposes Streamlit on port 8501 and provides a container health check. Procfile is included for platforms that support process declarations. runtime.txt pins Python 3.11.
 
 ## Quality checks
 
@@ -82,4 +101,4 @@ GitHub Actions runs the automated pytest suite on pushes and pull requests.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see LICENSE.
