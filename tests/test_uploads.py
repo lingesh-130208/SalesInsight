@@ -156,3 +156,28 @@ def test_cleaning_accepts_mixed_iso_and_localized_date_formats():
         "2026-12-31", "2026-12-31", "2026-11-30", "2026-02-01"
     ]
     assert audit["invalid_or_missing_date_or_sales"] == 0
+
+
+def test_uci_online_retail_compact_headers_are_detected_and_sales_are_derived():
+    # Mirrors the original UCI Online Retail.xlsx header names and value formats.
+    source = pd.DataFrame({
+        "InvoiceNo": ["536365", "536366", "C536367"],
+        "StockCode": ["85123A", "71053", "22752"],
+        "Description": ["WHITE HANGING HEART T-LIGHT HOLDER", "WHITE METAL LANTERN", "SET 7 BABUSHKA NESTING BOXES"],
+        "Quantity": [6, 6, -2],
+        "InvoiceDate": ["2010-12-01 08:26:00", "2010-12-01 08:28:00", "2010-12-01 08:34:00"],
+        "UnitPrice": [2.55, 3.39, 7.65],
+        "CustomerID": [17850, 17850, 17850],
+        "Country": ["United Kingdom", "United Kingdom", "United Kingdom"],
+    })
+    raw = normalize_columns(source)
+    assert {"order_date", "quantity", "unit_price", "product", "order_id", "customer_id"}.issubset(raw.columns)
+    assert "sales" not in raw.columns
+
+    cleaned, audit = clean_sales_data(source)
+
+    assert cleaned["sales"].tolist() == [15.30, 20.34, -15.30]
+    assert cleaned["order_id"].tolist() == ["536365", "536366", "C536367"]
+    assert cleaned["customer_id"].astype(str).tolist() == ["17850", "17850", "17850"]
+    assert audit["return_transactions"] == 1
+    assert audit["output_rows"] == 3
