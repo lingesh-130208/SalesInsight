@@ -113,39 +113,112 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict], source_label
 
 
 def main() -> None:
-    # Use native Streamlit elements for stable DOM reconciliation across workspace changes.
+    # The first visit is a choice screen, not an unsolicited dashboard.
     st.title("SalesInsight")
-    st.caption("Retail intelligence workspace")
+    st.caption("RETAIL INTELLIGENCE  /  TURN TRANSACTIONS INTO DECISIONS")
 
-    with st.sidebar:
-        st.title("📊 SalesInsight")
-        st.caption("Retail intelligence workspace")
+    if "journey" not in st.session_state:
+        st.session_state.journey = "welcome"
+
+    journey = st.session_state.journey
+    if journey == "welcome":
+        st.header("Your data. Your next move.")
+        st.write("Explore a realistic sample, or bring your own file. Your workspace is created only after you choose.")
+        st.caption("01  CHOOSE A STARTING POINT")
+        a, b = st.columns(2, gap="large")
+        with a:
+            with st.container(border=True):
+                st.subheader("◈  Explore the demo")
+                st.write("Step into a sample retail business and see how revenue, products, customers and trends connect.")
+                st.caption("Synthetic data · Ready instantly · Safe to explore")
+                if st.button("Launch sample analytics  →", key="start_demo", type="primary", use_container_width=True):
+                    st.session_state.journey = "demo"
+                    st.rerun()
+        with b:
+            with st.container(border=True):
+                st.subheader("↗  Upload your data")
+                st.write("Bring your own CSV or Excel workbook. We’ll inspect the structure, map familiar fields and prepare your analysis.")
+                st.caption("CSV / XLSX / XLS · Multiple files · No fixed template")
+                if st.button("Build my analytics  →", key="start_upload", use_container_width=True):
+                    st.session_state.journey = "upload"
+                    st.rerun()
         st.divider()
-        data_mode = st.radio("Data source", ["Explore demo data", "Upload my data"], index=0)
-        page = st.radio("Workspace", ["Executive overview", "Products & geography", "Customer intelligence", "Sales forecasting", "Data laboratory", "Business insights"], label_visibility="collapsed")
+        with st.container(border=True):
+            st.subheader("Not ready with a file?")
+            st.write("Take a guided preview of the workflow using a sample retail scenario. Nothing is uploaded or stored.")
+            if st.button("Preview a guided sample", key="start_guided", use_container_width=True):
+                st.session_state.journey = "guided"
+                st.rerun()
+        st.caption("SalesInsight analyses uploaded historical data in this session. It does not connect to a live POS or ERP feed.")
+        return
 
-    st.header("Sales, understood.")
-    st.caption("Turn transaction data into clear performance signals and business decisions.")
+    if journey == "guided":
+        st.header("A guided retail preview")
+        st.write("Choose a business scenario to understand the kinds of questions the workspace helps answer.")
+        scenario = st.selectbox("Choose a sample business", ["Fashion retailer", "Grocery store", "Electronics shop", "General retail"])
+        st.info(f"{scenario} · Sample scenario uses synthetic retail transactions. The dataset is illustrative, not real business performance.")
+        left, right = st.columns(2)
+        with left:
+            st.markdown("**Questions you can explore**")
+            st.write("- Which products contribute most revenue?")
+            st.write("- How does sales performance change month to month?")
+            st.write("- Which customers return, and how often?")
+            st.write("- What does the data quality look like?")
+        with right:
+            st.markdown("**What the preview includes**")
+            st.write("- Executive performance overview")
+            st.write("- Product and location comparisons")
+            st.write("- Customer patterns and trend baseline")
+            st.write("- Downloadable CSV and PDF reports")
+        if st.button("Open interactive sample  →", type="primary", use_container_width=True):
+            st.session_state.journey = "demo"
+            st.rerun()
+        if st.button("← Back to start"):
+            st.session_state.journey = "welcome"
+            st.rerun()
+        return
 
+    data_mode = "Explore demo data" if journey == "demo" else "Upload my data"
     uploads = []
-    if data_mode == "Upload my data":
-        st.subheader("Start with your sales data")
+    if journey == "upload":
+        st.header("Bring your data into focus")
+        st.write("Tell us what you’re uploading. This helps set expectations; column detection still checks the actual file.")
+        data_kind = st.selectbox(
+            "What kind of data is this?",
+            ["Retail / store sales", "E-commerce orders", "POS transaction export", "Other sales or revenue data"],
+            help="The current analytics workspace is designed for transaction-level sales and revenue data.",
+        )
+        st.caption(f"Selected data type: {data_kind} · Required fields: transaction date and sales / revenue amount.")
         uploads = st.file_uploader(
             "Drop your sales file here or browse",
             type=["csv", "xlsx", "xls"],
             accept_multiple_files=True,
-            help="Upload one or more CSV/Excel files. Every non-empty worksheet in an Excel workbook is included.",
+            help="Every non-empty worksheet in an Excel workbook is included. Multiple files are combined when their columns can be aligned.",
         )
-        st.caption("No template required. SalesInsight detects common date, revenue, product, customer and location headers automatically.")
+        st.caption("No fixed template. Common date, revenue, product, customer and location headers are detected automatically.")
         if not uploads:
-            st.info("Add a CSV or Excel file to generate your analytics. Your files are processed for this session and are not saved as a permanent dataset.")
+            st.info("Your workspace will appear here after you add a CSV or Excel file. Files are processed for this session and are not saved as a permanent dataset.")
+            if st.button("← Back to start"):
+                st.session_state.journey = "welcome"
+                st.rerun()
             return
+
+    with st.sidebar:
+        st.title("SalesInsight")
+        st.caption("RETAIL INTELLIGENCE")
+        if st.button("← Change data source", use_container_width=True):
+            st.session_state.journey = "welcome"
+            st.rerun()
+        st.divider()
+        page = st.radio(
+            "Workspace",
+            ["Executive overview", "Products & geography", "Customer intelligence", "Sales forecasting", "Data laboratory", "Business insights"],
+        )
 
     try:
         if data_mode == "Explore demo data":
             raw = make_demo_sales_data()
         else:
-            # Normalize each file before combining so equivalent headers align.
             normalized_files = [read_upload(file) for file in uploads]
             raw = pd.concat(normalized_files, ignore_index=True, sort=False)
         mapped = map_required_columns(raw) if data_mode == "Upload my data" else raw
@@ -198,15 +271,15 @@ def main() -> None:
         with left:
             st.subheader("Monthly revenue trend")
             if not monthly.empty:
-                fig = px.line(monthly, x="month", y="revenue", markers=True, template="plotly_white")
-                fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), yaxis_title="Revenue", xaxis_title="")
+                fig = px.line(monthly, x="month", y="revenue", markers=True, template="plotly_dark")
+                fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), yaxis_title="Revenue", xaxis_title="", hovermode="x unified", transition={"duration": 650, "easing": "cubic-in-out"})
                 st.plotly_chart(fig, width="stretch")
         with right:
             st.subheader("Revenue by category")
             category = sales_by_category(filtered)
             if not category.empty:
                 fig = px.pie(category, names="category", values="revenue", hole=.58, template="plotly_white")
-                fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True)
+                fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 650, "easing": "cubic-in-out"})
                 st.plotly_chart(fig, width="stretch")
             else:
                 st.caption("Category field not available.")
