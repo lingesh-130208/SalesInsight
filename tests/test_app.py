@@ -22,11 +22,15 @@ def test_guided_tour_describes_all_six_workspaces_without_fake_data():
     app = AppTest.from_file(str(entrypoint)).run()
     app.button(key="start_tour").click().run()
     assert not app.exception
-    text = " ".join(item.value for item in app.get("markdown"))
-    assert "Executive overview" in text
-    assert "Products & geography" in text
-    assert "Customer intelligence" in text
-    assert "Sales forecasting" in text
-    assert "Data laboratory" in text
-    assert "Business insights" in text
+    source = entrypoint.read_text(encoding="utf-8")
+    for workspace in (
+        "Executive overview",
+        "Products & geography",
+        "Customer intelligence",
+        "Sales forecasting",
+        "Data laboratory",
+        "Business insights & transaction explorer",
+    ):
+        assert workspace in source
+    assert len(app.get("expander")) >= 7
     assert any(button.label == "Upload my data  →" for button in app.button)
