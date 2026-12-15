@@ -15,7 +15,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from src.charts import monthly_revenue_figure, top_category_figure
-from src.cleaning import clean_sales_data, describe_data_quality
+from src.cleaning import clean_sales_data, describe_data_quality, normalize_columns
 from src.customer import customer_summary, repeat_customer_rate
 from src.demo import make_demo_sales_data
 from src.insights import generate_insights
@@ -32,9 +32,16 @@ def money(value: float) -> str:
 def read_upload(uploaded_file) -> pd.DataFrame:
     suffix = Path(uploaded_file.name).suffix.lower()
     if suffix == ".csv":
-        return pd.read_csv(uploaded_file)
+        uploaded_file.seek(0)
+        try:
+            frame = pd.read_csv(uploaded_file, sep=None, engine="python", encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            uploaded_file.seek(0)
+            frame = pd.read_csv(uploaded_file, sep=None, engine="python", encoding="latin-1")
+        return normalize_columns(frame)
     if suffix in {".xlsx", ".xls"}:
-        return pd.read_excel(uploaded_file)
+        uploaded_file.seek(0)
+        return normalize_columns(pd.read_excel(uploaded_file))
     raise ValueError("Upload a CSV or Excel workbook.")
 
 
@@ -95,7 +102,9 @@ def main() -> None:
         if data_mode == "Explore demo data":
             raw = make_demo_sales_data()
         else:
-            raw = pd.concat([read_upload(file) for file in uploads], ignore_index=True)
+            # Normalize each file before combining so equivalent headers align.
+            normalized_files = [read_upload(file) for file in uploads]
+            raw = pd.concat(normalized_files, ignore_index=True, sort=False)
         data, audit = clean_sales_data(raw)
     except Exception as exc:
         st.error(f"Unable to process this file: {exc}")
