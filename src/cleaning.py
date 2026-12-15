@@ -14,10 +14,11 @@ ALIASES: dict[str, tuple[str, ...]] = {
     ),
     "sales": (
         "sales", "revenue", "amount", "total", "total amount", "net sales",
-        "amount paid", "transaction amount", "selling price", "line total",
-        "subtotal", "grand total", "order value", "total sales", "net amount",
+        "amount paid", "transaction amount", "line total", "subtotal",
+        "grand total", "order value", "total sales", "net amount",
         "extended price", "turnover",
     ),
+    "unit_price": ("unit price", "unitprice", "price per unit", "item price"),
     "quantity": ("quantity", "qty", "units", "units sold", "items", "count"),
     "product": (
         "product name", "product", "item", "description", "stockcode",
@@ -55,8 +56,10 @@ def _canonical_for(column: Any) -> str | None:
         "order", "invoice", "transaction", "purchase", "sales", "bill", "created"
     }:
         return "order_date"
-    if tokens & {"sales", "revenue", "amount", "total", "price", "turnover"} and not tokens & {
-        "tax", "discount", "cost", "profit", "shipping", "quantity", "qty"
+    if tokens & {"unitprice"} or ({"unit", "price"} <= tokens):
+        return "unit_price"
+    if tokens & {"sales", "revenue", "amount", "total", "turnover"} and not tokens & {
+        "tax", "discount", "cost", "profit", "shipping", "quantity", "qty", "unit", "price"
     }:
         return "sales"
     if tokens & {"quantity", "qty", "units", "items"}:
@@ -113,6 +116,14 @@ def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int |
     """Normalize and validate sales transactions; preserve negative sales as returns."""
     data = normalize_columns(frame)
     audit: dict[str, int | float] = {"input_rows": int(len(data))}
+    # Some genuine retail exports provide quantity and unit price rather than
+    # a precomputed line total. Derive sales without requiring manual editing.
+    if "sales" not in data.columns and {"quantity", "unit_price"}.issubset(data.columns):
+        data["sales"] = (
+            pd.to_numeric(data["quantity"], errors="coerce")
+            * data["unit_price"].map(_parse_amount)
+        )
+
     missing = {"order_date", "sales"} - set(data.columns)
     if missing:
         available = ", ".join(map(str, frame.columns))
