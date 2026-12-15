@@ -97,15 +97,9 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict], source_label
 
 
 def main() -> None:
-    st.markdown("""
-    <style>
-      .block-container {padding-top:1.5rem;padding-bottom:3rem;max-width:1500px;}
-      [data-testid="stMetric"] {background:#fff;border:1px solid #e5eaf1;padding:1rem;border-radius:14px;}
-      .hero {padding:1.5rem 1.8rem;border-radius:18px;background:linear-gradient(115deg,#101b33,#1b3a63);color:white;margin-bottom:1rem;}
-      .hero p {color:#d7e3f3;margin-bottom:0;}
-      div[data-testid="stSidebar"] {background:#f5f7fb;}
-    </style>
-    """, unsafe_allow_html=True)
+    # Use native Streamlit elements for stable DOM reconciliation across workspace changes.
+    st.title("SalesInsight")
+    st.caption("Retail intelligence workspace")
 
     with st.sidebar:
         st.title("📊 SalesInsight")
@@ -116,7 +110,8 @@ def main() -> None:
         st.caption("Upload multiple CSV or Excel files to combine them.")
         page = st.radio("Workspace", ["Executive overview", "Products & geography", "Customer intelligence", "Sales forecasting", "Data laboratory", "Business insights"], label_visibility="collapsed")
 
-    st.markdown('<div class="hero"><h1>Sales, understood.</h1><p>Turn transaction data into clear performance signals and business decisions.</p></div>', unsafe_allow_html=True)
+    st.header("Sales, understood.")
+    st.caption("Turn transaction data into clear performance signals and business decisions.")
     if data_mode == "Upload my data" and not uploads:
         st.info("Choose one or more sales files in the sidebar. Your uploaded records stay in this app session.")
         st.caption("Required columns: an order/transaction date and a sales/revenue amount. Other fields enrich the dashboard.")
@@ -286,8 +281,6 @@ def main() -> None:
             for index, item in enumerate(insight_items, start=1):
                 st.markdown(f"**{index}. {item['title']}**")
                 st.write(item["detail"])
-                if index < len(insight_items):
-                    st.divider()
         st.info("These are descriptive signals, not causal explanations or forecasts. Validate business context before acting.")
 
     st.divider()
