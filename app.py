@@ -112,10 +112,60 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict], source_label
     return buffer.getvalue()
 
 
+def inject_motion_design() -> None:
+    """Add lightweight motion and interaction polish without custom JS components."""
+    st.markdown(
+        """
+        <style>
+        @keyframes si-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes si-glow { 0%,100% { box-shadow: 0 0 0 0 rgba(85,214,255,.08); } 50% { box-shadow: 0 0 28px 5px rgba(85,214,255,.18); } }
+        @keyframes si-tap { 0%,100% { transform: translateX(0) scale(1); } 25% { transform: translateX(-2px) scale(.985); } 50% { transform: translateX(2px) scale(.985); } 75% { transform: translateX(-1px) scale(.99); } }
+        @keyframes si-dash { to { stroke-dashoffset: -180; } }
+        @keyframes si-orbit { to { transform: rotate(360deg); } }
+        .block-container { padding-top: 2.2rem; max-width: 1440px; }
+        div[data-testid="stVerticalBlockBorderWrapper"] { border: 1px solid rgba(120,190,220,.22); border-radius: 18px; background: linear-gradient(145deg, rgba(20,43,64,.72), rgba(10,25,40,.62)); animation: si-rise .65s ease both; transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease; }
+        div[data-testid="stVerticalBlockBorderWrapper"]:hover { transform: translateY(-4px); border-color: rgba(85,214,255,.62); box-shadow: 0 14px 38px rgba(0,0,0,.22); }
+        div.stButton > button, div[data-testid="stDownloadButton"] > button { border-radius: 12px; min-height: 2.65rem; font-weight: 650; letter-spacing: .01em; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, filter .18s ease; }
+        div.stButton > button:hover, div[data-testid="stDownloadButton"] > button:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(55,190,230,.18); border-color: rgba(85,214,255,.8); filter: brightness(1.08); }
+        div.stButton > button:active, div[data-testid="stDownloadButton"] > button:active { animation: si-tap .28s ease; }
+        div[data-testid="stPlotlyChart"] { animation: si-rise .8s cubic-bezier(.2,.75,.25,1) both; }
+        div[data-testid="stMetric"] { border: 1px solid rgba(120,190,220,.16); padding: 14px 16px; border-radius: 14px; background: rgba(14,34,52,.62); animation: si-rise .6s ease both; }
+        .si-brand { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding: 1.2rem 0 1.7rem; animation: si-rise .75s ease both; }
+        .si-mark { width:74px; height:74px; border-radius:22px; display:grid; place-items:center; background: radial-gradient(circle at 35% 25%, #1d5874, #10283f 70%); border:1px solid rgba(85,214,255,.55); box-shadow: 0 0 32px rgba(85,214,255,.16), inset 0 0 20px rgba(85,214,255,.10); animation: si-glow 3.8s ease-in-out infinite; }
+        .si-brand-name { margin-top:13px; font-size: clamp(1.7rem, 3vw, 2.25rem); line-height:1.1; font-weight:800; letter-spacing:.09em; color:#e8f6ff; }
+        .si-brand-sub { margin-top:7px; color:#83a9bd; font-size:.72rem; letter-spacing:.24em; }
+        .si-signal { width:170px; height:3px; margin-top:15px; border-radius:4px; background:linear-gradient(90deg, transparent, #55d6ff, #a4f1ff, transparent); background-size:200% 100%; animation:si-dash 2.5s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior:auto !important; } }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_brand() -> None:
+    st.markdown(
+        """
+        <div class="si-brand">
+          <div class="si-mark">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-label="SalesInsight logo">
+              <path d="M7 36V25M17 36V16M27 36V21M37 36V9" stroke="#55D6FF" stroke-width="4" stroke-linecap="round"/>
+              <path d="M6 18L17 11L27 15L40 5" stroke="#D9F8FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M33 5H40V12" stroke="#D9F8FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="si-brand-name">SALESINSIGHT</div>
+          <div class="si-brand-sub">RETAIL INTELLIGENCE · DATA IN MOTION</div>
+          <div class="si-signal"></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def main() -> None:
     # The first visit is a choice screen, not an unsolicited dashboard.
-    st.title("SalesInsight")
-    st.caption("RETAIL INTELLIGENCE  /  TURN TRANSACTIONS INTO DECISIONS")
+    inject_motion_design()
+    render_brand()
 
     if "journey" not in st.session_state:
         st.session_state.journey = "welcome"
@@ -272,14 +322,14 @@ def main() -> None:
             st.subheader("Monthly revenue trend")
             if not monthly.empty:
                 fig = px.line(monthly, x="month", y="revenue", markers=True, template="plotly_dark")
-                fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), yaxis_title="Revenue", xaxis_title="", hovermode="x unified", transition={"duration": 650, "easing": "cubic-in-out"})
+                fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), yaxis_title="Revenue", xaxis_title="", hovermode="x unified", transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
                 st.plotly_chart(fig, width="stretch")
         with right:
             st.subheader("Revenue by category")
             category = sales_by_category(filtered)
             if not category.empty:
-                fig = px.pie(category, names="category", values="revenue", hole=.58, template="plotly_white")
-                fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 650, "easing": "cubic-in-out"})
+                fig = px.pie(category, names="category", values="revenue", hole=.58, template="plotly_dark")
+                fig.update_layout(margin=dict(l=5, r=5, t=15, b=5), showlegend=True, transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
                 st.plotly_chart(fig, width="stretch")
             else:
                 st.caption("Category field not available.")
