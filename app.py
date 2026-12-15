@@ -122,16 +122,24 @@ def main() -> None:
         st.caption("Retail intelligence workspace")
         st.divider()
         data_mode = st.radio("Data source", ["Explore demo data", "Upload my data"], index=0)
-        uploads = st.file_uploader("Upload sales files", type=["csv", "xlsx", "xls"], accept_multiple_files=True) if data_mode == "Upload my data" else []
-        st.caption("Upload multiple CSV or Excel files to combine them.")
         page = st.radio("Workspace", ["Executive overview", "Products & geography", "Customer intelligence", "Sales forecasting", "Data laboratory", "Business insights"], label_visibility="collapsed")
 
     st.header("Sales, understood.")
     st.caption("Turn transaction data into clear performance signals and business decisions.")
-    if data_mode == "Upload my data" and not uploads:
-        st.info("Choose one or more sales files in the sidebar. Your uploaded records stay in this app session.")
-        st.caption("Required columns: an order/transaction date and a sales/revenue amount. Other fields enrich the dashboard.")
-        return
+
+    uploads = []
+    if data_mode == "Upload my data":
+        st.subheader("Start with your sales data")
+        uploads = st.file_uploader(
+            "Drop your sales file here or browse",
+            type=["csv", "xlsx", "xls"],
+            accept_multiple_files=True,
+            help="Upload one or more CSV/Excel files. Every non-empty worksheet in an Excel workbook is included.",
+        )
+        st.caption("No template required. SalesInsight detects common date, revenue, product, customer and location headers automatically.")
+        if not uploads:
+            st.info("Add a CSV or Excel file to generate your analytics. Your files are processed for this session and are not saved as a permanent dataset.")
+            return
 
     try:
         if data_mode == "Explore demo data":
