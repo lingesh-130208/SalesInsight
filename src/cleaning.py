@@ -5,52 +5,124 @@ from typing import Any
 
 import pandas as pd
 
+# Common names used by retail, POS, e-commerce and invoice exports.
 ALIASES: dict[str, tuple[str, ...]] = {
-    "order_date": ("order date", "date", "invoice date", "transaction date", "created at"),
-    "sales": ("sales", "revenue", "amount", "total", "total amount", "net sales", "amount paid", "transaction amount"),
-    "quantity": ("quantity", "qty", "units", "units sold"),
-    "product": ("product name", "product", "item", "description", "stockcode"),
-    "category": ("category", "product category", "sub category", "subcategory"),
-    "city": ("city", "town", "customer city"),
-    "order_id": ("order id", "order number", "invoice", "invoice no", "transaction id"),
-    "customer_id": ("customer id", "customer", "client id", "buyer id"),
+    "order_date": (
+        "order date", "date", "invoice date", "transaction date", "created at",
+        "purchase date", "sales date", "bill date", "billing date", "timestamp",
+        "order datetime", "transaction datetime",
+    ),
+    "sales": (
+        "sales", "revenue", "amount", "total", "total amount", "net sales",
+        "amount paid", "transaction amount", "selling price", "line total",
+        "subtotal", "grand total", "order value", "total sales", "net amount",
+        "extended price", "turnover",
+    ),
+    "quantity": ("quantity", "qty", "units", "units sold", "items", "count"),
+    "product": (
+        "product name", "product", "item", "description", "stockcode",
+        "product sku", "sku", "item name", "article", "product title",
+    ),
+    "category": ("category", "product category", "sub category", "subcategory", "department"),
+    "city": ("city", "town", "customer city", "shipping city", "billing city"),
+    "order_id": (
+        "order id", "order number", "invoice", "invoice no", "transaction id",
+        "bill number", "receipt id", "sale id", "reference",
+    ),
+    "customer_id": (
+        "customer id", "customer", "client id", "buyer id", "consumer id",
+        "account id", "customer number",
+    ),
 }
 
 def _key(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(value).strip().lower()).strip()
 
+def _canonical_for(column: Any) -> str | None:
+    key = _key(column)
+    lookup = {
+        _key(alias): canonical
+        for canonical, aliases in ALIASES.items()
+        for alias in (canonical, *aliases)
+    }
+    if key in lookup:
+        return lookup[key]
+
+    # Conservative token-based fallback for common variations such as
+    # "Date of Purchase" or "Total Sales Amount".
+    tokens = set(key.split())
+    if tokens & {"date", "datetime", "timestamp"} and tokens & {
+        "order", "invoice", "transaction", "purchase", "sales", "bill", "created"
+    }:
+        return "order_date"
+    if tokens & {"sales", "revenue", "amount", "total", "price", "turnover"} and not tokens & {
+        "tax", "discount", "cost", "profit", "shipping", "quantity", "qty"
+    }:
+        return "sales"
+    if tokens & {"quantity", "qty", "units", "items"}:
+        return "quantity"
+    if tokens & {"city", "town"}:
+        return "city"
+    if "category" in tokens or "department" in tokens:
+        return "category"
+    if tokens & {"product", "item", "sku", "stockcode", "article"}:
+        return "product"
+    if tokens & {"customer", "client", "buyer", "consumer"} and tokens & {"id", "number", "no"}:
+        return "customer_id"
+    if tokens & {"order", "invoice", "transaction", "receipt", "bill"} and tokens & {"id", "number", "no", "reference"}:
+        return "order_id"
+    return None
+
 def normalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
-    """Rename recognized input columns to stable internal names."""
+    """Map common source headers to stable names without overwriting duplicate fields."""
     result = frame.copy()
-    lookup = {_key(alias): canonical for canonical, aliases in ALIASES.items()
-              for alias in (canonical, *aliases)}
     rename: dict[Any, str] = {}
     used: set[str] = set()
     for column in result.columns:
-        canonical = lookup.get(_key(column))
+        canonical = _canonical_for(column)
         if canonical and canonical not in used:
             rename[column] = canonical
             used.add(canonical)
     return result.rename(columns=rename)
 
 def _parse_amount(value: Any) -> float:
+    if pd.isna(value):
+        return float("nan")
     text = str(value).strip()
-    if text.startswith('(') and text.endswith(')'):
-        text = '-' + text[1:-1]
-    text = re.sub(r"[^0-9.-]", "", text)
-    return pd.to_numeric(text, errors='coerce')
-
+    if not text:
+        return float("nan")
+    negative = text.startswith("(") and text.endswith(")")
+    text = text.strip("()").replace("\u00a0", "").replace(" ", "")
+    text = re.sub(r"[^0-9,.-]", "", text)
+    # Interpret a lone comma followed by one or two digits as a decimal
+    # separator; otherwise treat commas as thousands separators.
+    if "," in text and "." not in text:
+        tail = text.rsplit(",", 1)[-1]
+        if len(tail) in (1, 2):
+            text = text.replace(".", "").replace(",", ".")
+        else:
+            text = text.replace(",", "")
+    else:
+        text = text.replace(",", "")
+    number = pd.to_numeric(text, errors="coerce")
+    if pd.isna(number):
+        return float("nan")
+    return float(-number if negative else number)
 
 def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int | float]]:
-    """Normalize columns and remove rows that cannot support valid sales analysis."""
+    """Normalize and validate sales transactions; preserve negative sales as returns."""
     data = normalize_columns(frame)
-    audit: dict[str, int] = {"input_rows": int(len(data))}
+    audit: dict[str, int | float] = {"input_rows": int(len(data))}
     missing = {"order_date", "sales"} - set(data.columns)
     if missing:
-        raise ValueError("Required field(s) not found: " + ", ".join(sorted(missing))
-                         + ". A date and sales/revenue column are required.")
+        available = ", ".join(map(str, frame.columns))
+        raise ValueError(
+            "I couldn't identify the required date and sales columns. "
+            f"Missing: {', '.join(sorted(missing))}. "
+            f"Available columns: {available}. Rename the relevant headers or choose them in the column-mapping step."
+        )
 
-    data["order_date"] = pd.to_datetime(data["order_date"], errors="coerce")
+    data["order_date"] = pd.to_datetime(data["order_date"], errors="coerce", dayfirst=False)
     data["sales"] = data["sales"].map(_parse_amount)
     invalid = data["order_date"].isna() | data["sales"].isna()
     audit["invalid_or_missing_date_or_sales"] = int(invalid.sum())
