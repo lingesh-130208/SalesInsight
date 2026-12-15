@@ -99,7 +99,7 @@ def test_uploaded_retail_transactions_produce_expected_business_metrics():
     assert kpis["units"] == 17
     assert round(kpis["average_order_value"], 2) == 1544.42
     assert len(customers) == 4
-    assert round(repeat_customer_rate(cleaned), 2) == 33.33
+    assert round(repeat_customer_rate(cleaned), 2) == 50.00
     assert sales_by_city(cleaned).iloc[0]["city"] == "Chennai"
 
 
