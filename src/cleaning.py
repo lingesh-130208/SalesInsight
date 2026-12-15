@@ -33,6 +33,14 @@ def normalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
             used.add(canonical)
     return result.rename(columns=rename)
 
+def _parse_amount(value: Any) -> float:
+    text = str(value).strip()
+    if text.startswith('(') and text.endswith(')'):
+        text = '-' + text[1:-1]
+    text = re.sub(r'[^0-9.\\-]', '', text)
+    return pd.to_numeric(text, errors='coerce')
+
+
 def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     """Normalize columns and remove rows that cannot support valid sales analysis."""
     data = normalize_columns(frame)
@@ -43,10 +51,7 @@ def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]
                          + ". A date and sales/revenue column are required.")
 
     data["order_date"] = pd.to_datetime(data["order_date"], errors="coerce")
-    data["sales"] = pd.to_numeric(
-        data["sales"].astype(str).str.replace(r"[^0-9.-]", "", regex=True),
-        errors="coerce",
-    )
+    data["sales"] = data["sales"].map(_parse_amount)
     invalid = data["order_date"].isna() | data["sales"].isna()
     audit["invalid_or_missing_date_or_sales"] = int(invalid.sum())
     data = data.loc[~invalid].copy()
@@ -55,13 +60,13 @@ def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]
         data["quantity"] = pd.to_numeric(data["quantity"], errors="coerce")
         audit["invalid_quantity"] = int(data["quantity"].isna().sum())
         data = data.dropna(subset=["quantity"]).copy()
-        audit["non_positive_quantity"] = int((data["quantity"] <= 0).sum())
-        data = data.loc[data["quantity"] > 0].copy()
+        audit["zero_quantity"] = int((data["quantity"] == 0).sum())
+        data = data.loc[data["quantity"] != 0].copy()
     else:
         data["quantity"] = 1
 
-    audit["negative_sales"] = int((data["sales"] < 0).sum())
-    data = data.loc[data["sales"] >= 0].copy()
+    audit["return_transactions"] = int((data["sales"] < 0).sum())
+    audit["returned_value"] = float(abs(data.loc[data["sales"] < 0, "sales"].sum()))
     before = len(data)
     data = data.drop_duplicates().copy()
     audit["duplicate_rows"] = int(before - len(data))
