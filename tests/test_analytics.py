@@ -11,6 +11,13 @@ def test_currency_symbols_and_commas_are_parsed():
     assert cleaned["sales"].tolist() == [1200.50, 300.00]
 
 
+def test_returns_are_preserved_as_negative_sales():
+    raw = pd.DataFrame({"Date": ["2026-01-01", "2026-01-02"], "Revenue": ["100", "(₹25.00)"]})
+    cleaned, audit = clean_sales_data(raw)
+    assert cleaned["sales"].tolist() == [100.0, -25.0]
+    assert audit["return_transactions"] == 1
+
+
 def test_customer_summary_and_repeat_rate():
     raw = pd.DataFrame({
         "Order Date": ["2026-01-01", "2026-01-05", "2026-01-06"],
