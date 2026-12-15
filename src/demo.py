@@ -28,7 +28,9 @@ def make_demo_sales_data(rows: int = 1800, seed: int = 42) -> pd.DataFrame:
         unit_prices.append(price)
     quantity = rng.choice([1, 2, 3, 4, 5], size=rows, p=[0.47, 0.28, 0.14, 0.08, 0.03])
     seasonal = 1 + 0.12 * np.sin((pd.DatetimeIndex(dates).month.to_numpy() - 1) * 2 * np.pi / 12)
-    growth = 0.78 + 0.22 * np.arange(rows) / max(rows - 1, 1)
+    date_index = pd.DatetimeIndex(dates)
+    month_offset = (date_index.year - first_month.year) * 12 + (date_index.month - first_month.month)
+    growth = 0.78 + 0.22 * month_offset / 17
     discounts = rng.choice([0, 0.05, 0.10, 0.15], size=rows, p=[0.48, 0.25, 0.20, 0.07])
     gross = np.array(unit_prices) * quantity
     sales = np.round(gross * (1 - discounts) * seasonal * growth, 2)
