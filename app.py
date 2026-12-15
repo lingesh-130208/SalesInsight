@@ -75,12 +75,12 @@ def main() -> None:
         st.title("📊 SalesInsight")
         st.caption("Retail intelligence workspace")
         st.divider()
-        upload = st.file_uploader("Upload sales data", type=["csv", "xlsx", "xls"])
+        uploads = st.file_uploader("Upload sales data", type=["csv", "xlsx", "xls"], accept_multiple_files=True)
         st.caption("CSV and Excel transaction files")
         page = st.radio("Workspace", ["Executive overview", "Products & geography", "Customer intelligence", "Data laboratory", "Business insights"], label_visibility="collapsed")
 
     st.markdown('<div class="hero"><h1>Sales, understood.</h1><p>Turn transaction data into clear performance signals and business decisions.</p></div>', unsafe_allow_html=True)
-    if upload is None:
+    if not uploads:
         st.info("Upload a sales dataset in the sidebar to launch the analytics workspace.")
         c1, c2, c3 = st.columns(3)
         c1.markdown("**📈 Performance**\n\nRevenue, orders and monthly trends.")
@@ -90,7 +90,7 @@ def main() -> None:
         return
 
     try:
-        raw = read_upload(upload)
+        raw = pd.concat([read_upload(file).assign(source_file=file.name) for file in uploads], ignore_index=True)
         data, audit = clean_sales_data(raw)
     except Exception as exc:
         st.error(f"Unable to process this file: {exc}")
