@@ -1,0 +1,73 @@
+Purchase Date,Total Sales Amount,Item Name,Product Category,Town,Buyer ID,Quantity,Order Number
+2025-01-03,250.00,Notebook,Stationery,Chennai,C001,1,SYN-0001
+2025-01-07,1700.00,Wireless Mouse,Electronics,Tiruchirappalli,C002,2,SYN-0002
+2025-01-11,1350.00,Water Bottle,Home,Coimbatore,C003,3,SYN-0003
+2025-01-15,5000.00,Backpack,Accessories,Madurai,C004,4,SYN-0004
+2025-01-19,120.00,Pen Pack,Stationery,Chennai,C005,1,SYN-0005
+2025-01-23,3500.00,Headphones,Electronics,Tiruchirappalli,C006,2,SYN-0006
+2025-02-03,1742.50,Wireless Mouse,Electronics,Tiruchirappalli,C004,2,SYN-0007
+2025-02-07,1383.75,Water Bottle,Home,Coimbatore,C005,3,SYN-0008
+2025-02-11,5125.00,Backpack,Accessories,Madurai,C006,4,SYN-0009
+2025-02-15,123.00,Pen Pack,Stationery,Chennai,C007,1,SYN-0010
+2025-02-19,3587.50,Headphones,Electronics,Tiruchirappalli,C008,2,SYN-0011
+2025-02-23,768.75,Notebook,Stationery,Coimbatore,C009,3,SYN-0012
+2025-03-03,1417.50,Water Bottle,Home,Coimbatore,C007,3,SYN-0013
+2025-03-07,5250.00,Backpack,Accessories,Madurai,C008,4,SYN-0014
+2025-03-11,126.00,Pen Pack,Stationery,Chennai,C009,1,SYN-0015
+2025-03-15,3675.00,Headphones,Electronics,Tiruchirappalli,C010,2,SYN-0016
+2025-03-19,787.50,Notebook,Stationery,Coimbatore,C011,3,SYN-0017
+2025-03-23,3570.00,Wireless Mouse,Electronics,Madurai,C012,4,SYN-0018
+2025-04-03,5375.00,Backpack,Accessories,Madurai,C010,4,SYN-0019
+2025-04-07,129.00,Pen Pack,Stationery,Chennai,C011,1,SYN-0020
+2025-04-11,3762.50,Headphones,Electronics,Tiruchirappalli,C012,2,SYN-0021
+2025-04-15,806.25,Notebook,Stationery,Coimbatore,C013,3,SYN-0022
+2025-04-19,3655.00,Wireless Mouse,Electronics,Madurai,C014,4,SYN-0023
+2025-04-23,483.75,Water Bottle,Home,Chennai,C015,1,SYN-0024
+2025-05-03,132.00,Pen Pack,Stationery,Chennai,C013,1,SYN-0025
+2025-05-07,3850.00,Headphones,Electronics,Tiruchirappalli,C014,2,SYN-0026
+2025-05-11,825.00,Notebook,Stationery,Coimbatore,C015,3,SYN-0027
+2025-05-15,3740.00,Wireless Mouse,Electronics,Madurai,C016,4,SYN-0028
+2025-05-19,495.00,Water Bottle,Home,Chennai,C017,1,SYN-0029
+2025-05-23,2750.00,Backpack,Accessories,Tiruchirappalli,C001,2,SYN-0030
+2025-06-03,3937.50,Headphones,Electronics,Tiruchirappalli,C016,2,SYN-0031
+2025-06-07,843.75,Notebook,Stationery,Coimbatore,C017,3,SYN-0032
+2025-06-11,3825.00,Wireless Mouse,Electronics,Madurai,C001,4,SYN-0033
+2025-06-15,506.25,Water Bottle,Home,Chennai,C002,1,SYN-0034
+2025-06-19,2812.50,Backpack,Accessories,Tiruchirappalli,C003,2,SYN-0035
+2025-06-23,405.00,Pen Pack,Stationery,Coimbatore,C004,3,SYN-0036
+2025-07-03,862.50,Notebook,Stationery,Coimbatore,C002,3,SYN-0037
+2025-07-07,3910.00,Wireless Mouse,Electronics,Madurai,C003,4,SYN-0038
+2025-07-11,517.50,Water Bottle,Home,Chennai,C004,1,SYN-0039
+2025-07-15,2875.00,Backpack,Accessories,Tiruchirappalli,C005,2,SYN-0040
+2025-07-19,414.00,Pen Pack,Stationery,Coimbatore,C006,3,SYN-0041
+2025-07-23,8050.00,Headphones,Electronics,Madurai,C007,4,SYN-0042
+2025-08-03,3995.00,Wireless Mouse,Electronics,Madurai,C005,4,SYN-0043
+2025-08-07,528.75,Water Bottle,Home,Chennai,C006,1,SYN-0044
+2025-08-11,2937.50,Backpack,Accessories,Tiruchirappalli,C007,2,SYN-0045
+2025-08-15,423.00,Pen Pack,Stationery,Coimbatore,C008,3,SYN-0046
+2025-08-19,8225.00,Headphones,Electronics,Madurai,C009,4,SYN-0047
+2025-08-23,293.75,Notebook,Stationery,Chennai,C010,1,SYN-0048
+2025-09-03,540.00,Water Bottle,Home,Chennai,C008,1,SYN-0049
+2025-09-07,3000.00,Backpack,Accessories,Tiruchirappalli,C009,2,SYN-0050
+2025-09-11,432.00,Pen Pack,Stationery,Coimbatore,C010,3,SYN-0051
+2025-09-15,8400.00,Headphones,Electronics,Madurai,C011,4,SYN-0052
+2025-09-19,300.00,Notebook,Stationery,Chennai,C012,1,SYN-0053
+2025-09-23,2040.00,Wireless Mouse,Electronics,Tiruchirappalli,C013,2,SYN-0054
+2025-10-03,3062.50,Backpack,Accessories,Tiruchirappalli,C011,2,SYN-0055
+2025-10-07,441.00,Pen Pack,Stationery,Coimbatore,C012,3,SYN-0056
+2025-10-11,8575.00,Headphones,Electronics,Madurai,C013,4,SYN-0057
+2025-10-15,306.25,Notebook,Stationery,Chennai,C014,1,SYN-0058
+2025-10-19,2082.50,Wireless Mouse,Electronics,Tiruchirappalli,C015,2,SYN-0059
+2025-10-23,1653.75,Water Bottle,Home,Coimbatore,C016,3,SYN-0060
+2025-11-03,450.00,Pen Pack,Stationery,Coimbatore,C014,3,SYN-0061
+2025-11-07,8750.00,Headphones,Electronics,Madurai,C015,4,SYN-0062
+2025-11-11,312.50,Notebook,Stationery,Chennai,C016,1,SYN-0063
+2025-11-15,2125.00,Wireless Mouse,Electronics,Tiruchirappalli,C017,2,SYN-0064
+2025-11-19,1687.50,Water Bottle,Home,Coimbatore,C001,3,SYN-0065
+2025-11-23,6250.00,Backpack,Accessories,Madurai,C002,4,SYN-0066
+2025-12-03,8925.00,Headphones,Electronics,Madurai,C017,4,SYN-0067
+2025-12-07,318.75,Notebook,Stationery,Chennai,C001,1,SYN-0068
+2025-12-11,2167.50,Wireless Mouse,Electronics,Tiruchirappalli,C002,2,SYN-0069
+2025-12-15,1721.25,Water Bottle,Home,Coimbatore,C003,3,SYN-0070
+2025-12-19,6375.00,Backpack,Accessories,Madurai,C004,4,SYN-0071
+2025-12-23,153.00,Pen Pack,Stationery,Chennai,C005,1,SYN-0072
