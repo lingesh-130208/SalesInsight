@@ -19,6 +19,7 @@ from src.cleaning import clean_sales_data, describe_data_quality
 from src.customer import customer_summary, repeat_customer_rate
 from src.demo import make_demo_sales_data
 from src.insights import generate_insights
+from src.forecast import forecast_monthly_sales
 from src.metrics import calculate_kpis, monthly_sales, sales_by_category, sales_by_city, top_products
 
 st.set_page_config(page_title="SalesInsight | Retail Intelligence", page_icon="📊", layout="wide")
@@ -82,7 +83,7 @@ def main() -> None:
         data_mode = st.radio("Data source", ["Explore demo data", "Upload my data"], index=0)
         uploads = st.file_uploader("Upload sales files", type=["csv", "xlsx", "xls"], accept_multiple_files=True) if data_mode == "Upload my data" else []
         st.caption("Upload multiple CSV or Excel files to combine them.")
-        page = st.radio("Workspace", ["Executive overview", "Products & geography", "Customer intelligence", "Data laboratory", "Business insights"], label_visibility="collapsed")
+        page = st.radio("Workspace", ["Executive overview", "Products & geography", "Customer intelligence", "Sales forecasting", "Data laboratory", "Business insights"], label_visibility="collapsed")
 
     st.markdown('<div class="hero"><h1>Sales, understood.</h1><p>Turn transaction data into clear performance signals and business decisions.</p></div>', unsafe_allow_html=True)
     if data_mode == "Upload my data" and not uploads:
@@ -199,6 +200,34 @@ def main() -> None:
             st.dataframe(customers.head(20), hide_index=True, width="stretch")
             if "orders" in customers:
                 st.plotly_chart(px.histogram(customers, x="orders", nbins=20, title="Customer order frequency", template="plotly_white"), width="stretch")
+
+    elif page == "Sales forecasting":
+        st.subheader("Monthly sales forecasting")
+        st.caption("A transparent linear-trend baseline is evaluated on the latest chronological holdout months before producing a short-horizon estimate.")
+        try:
+            result = forecast_monthly_sales(filtered, horizon=3)
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Holdout MAE", money(result["metrics"]["mae"]))
+            m2.metric("Holdout RMSE", money(result["metrics"]["rmse"]))
+            m3.metric("Holdout MAPE", f'{result["metrics"]["mape"]:.1f}%' if result["metrics"]["mape"] is not None else "Not defined")
+            st.markdown(f'**Model:** {result["model"]} · **Training months:** {result["train_months"]} · **Test months:** {result["test_months"]}')
+            comparison = pd.concat([
+                result["evaluation"][["month", "actual_sales"]].rename(columns={"actual_sales": "sales"}).assign(series="Actual (holdout)"),
+                result["evaluation"][["month", "predicted_sales"]].rename(columns={"predicted_sales": "sales"}).assign(series="Predicted (holdout)"),
+            ], ignore_index=True)
+            forecast_chart = pd.concat([
+                result["history"].assign(series="Historical sales").rename(columns={"sales": "value"}),
+                result["forecast"].rename(columns={"forecast_sales": "value"}).assign(series="Forecast"),
+            ], ignore_index=True)
+            st.plotly_chart(px.line(forecast_chart, x="month", y="value", color="series", markers=True, title="Historical sales and next three months", template="plotly_white"), width="stretch")
+            st.markdown("**Holdout model evaluation**")
+            st.dataframe(result["evaluation"].round(2), hide_index=True, width="stretch")
+            st.markdown("**Forecast output**")
+            st.dataframe(result["forecast"].round(2), hide_index=True, width="stretch")
+            st.download_button("Download forecast CSV", result["forecast"].to_csv(index=False).encode("utf-8"), file_name="salesinsight_monthly_forecast.csv", mime="text/csv")
+            st.warning("This is an educational trend baseline, not a production demand-planning model. Forecasts can be inaccurate when seasonality, promotions, stockouts or structural changes are present.")
+        except ValueError as exc:
+            st.info(str(exc) + " Expand the date range or upload a longer sales history to use this module.")
 
     elif page == "Data laboratory":
         st.subheader("Data laboratory")
