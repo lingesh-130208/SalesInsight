@@ -117,7 +117,7 @@ def clean_sales_data(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int |
     if missing:
         available = ", ".join(map(str, frame.columns))
         raise ValueError(
-            "I couldn't identify the required date and sales columns. "
+            "Required field mapping is incomplete: I couldn't identify the date and sales columns. "
             f"Missing: {', '.join(sorted(missing))}. "
             f"Available columns: {available}. Rename the relevant headers or choose them in the column-mapping step."
         )
