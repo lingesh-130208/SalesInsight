@@ -45,6 +45,30 @@ def read_upload(uploaded_file) -> pd.DataFrame:
     raise ValueError("Upload a CSV or Excel workbook.")
 
 
+def map_required_columns(frame: pd.DataFrame) -> pd.DataFrame | None:
+    """Let a non-technical user map date and sales fields when headers are unfamiliar."""
+    data = normalize_columns(frame)
+    missing = [field for field in ("order_date", "sales") if field not in data.columns]
+    if not missing:
+        return data
+
+    st.warning("I couldn't confidently identify every required field. Please choose the matching columns below; optional fields will be analysed automatically when available.")
+    friendly = {"order_date": "Order / transaction date", "sales": "Sales / revenue amount"}
+    mapped = data.copy()
+    pending = False
+    for field in missing:
+        options = ["— Choose a column —", *[str(column) for column in frame.columns]]
+        selected = st.selectbox(friendly[field], options, key=f"column_map_{field}")
+        if selected == options[0]:
+            pending = True
+        else:
+            mapped[field] = frame[selected]
+    if pending:
+        st.info("Select the required columns to continue. SalesInsight will then clean and analyse the data.")
+        return None
+    return mapped
+
+
 def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict], source_label: str) -> bytes:
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=42, leftMargin=42, topMargin=42, bottomMargin=42)
@@ -105,7 +129,10 @@ def main() -> None:
             # Normalize each file before combining so equivalent headers align.
             normalized_files = [read_upload(file) for file in uploads]
             raw = pd.concat(normalized_files, ignore_index=True, sort=False)
-        data, audit = clean_sales_data(raw)
+        mapped = map_required_columns(raw) if data_mode == "Upload my data" else raw
+        if mapped is None:
+            return
+        data, audit = clean_sales_data(mapped)
     except Exception as exc:
         st.error(f"Unable to process this file: {exc}")
         st.stop()
