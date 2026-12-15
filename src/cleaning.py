@@ -8,7 +8,7 @@ import pandas as pd
 # Common names used by retail, POS, e-commerce and invoice exports.
 ALIASES: dict[str, tuple[str, ...]] = {
     "order_date": (
-        "order date", "date", "invoice date", "transaction date", "created at",
+        "order date", "date", "invoice date", "invoicedate", "transaction date", "created at",
         "purchase date", "sales date", "bill date", "billing date", "timestamp",
         "order datetime", "transaction datetime",
     ),
@@ -27,11 +27,11 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "category": ("category", "product category", "sub category", "subcategory", "department"),
     "city": ("city", "town", "customer city", "shipping city", "billing city"),
     "order_id": (
-        "order id", "order number", "invoice", "invoice no", "transaction id",
+        "order id", "order number", "invoice", "invoice no", "invoiceno", "transaction id",
         "bill number", "receipt id", "sale id", "reference",
     ),
     "customer_id": (
-        "customer id", "customer", "client id", "buyer id", "consumer id",
+        "customer id", "customerid", "customer", "client id", "buyer id", "consumer id",
         "account id", "customer number",
     ),
 }
