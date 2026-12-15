@@ -30,6 +30,7 @@ def money(value: float) -> str:
 
 
 def read_upload(uploaded_file) -> pd.DataFrame:
+    """Read a CSV or combine every non-empty worksheet in an Excel workbook."""
     suffix = Path(uploaded_file.name).suffix.lower()
     if suffix == ".csv":
         uploaded_file.seek(0)
@@ -38,11 +39,26 @@ def read_upload(uploaded_file) -> pd.DataFrame:
         except UnicodeDecodeError:
             uploaded_file.seek(0)
             frame = pd.read_csv(uploaded_file, sep=None, engine="python", encoding="latin-1")
+        except pd.errors.EmptyDataError as exc:
+            raise ValueError("The CSV file is empty or has no readable header row.") from exc
+        if frame.empty or len(frame.columns) == 0:
+            raise ValueError("The CSV file contains no transaction rows.")
         return normalize_columns(frame)
+
     if suffix in {".xlsx", ".xls"}:
         uploaded_file.seek(0)
-        return normalize_columns(pd.read_excel(uploaded_file))
-    raise ValueError("Upload a CSV or Excel workbook.")
+        try:
+            sheets = pd.read_excel(uploaded_file, sheet_name=None)
+        except Exception as exc:
+            raise ValueError(f"Could not read the Excel workbook: {exc}") from exc
+        frames = [normalize_columns(sheet) for sheet in sheets.values()
+                  if sheet is not None and not sheet.empty]
+        if not frames:
+            raise ValueError("The Excel workbook has no non-empty worksheets.")
+        # Align equivalent headers before combining sheets; optional columns may differ.
+        return pd.concat(frames, ignore_index=True, sort=False)
+
+    raise ValueError("Unsupported file type. Upload a CSV, XLSX or XLS workbook.")
 
 
 def map_required_columns(frame: pd.DataFrame) -> pd.DataFrame | None:
