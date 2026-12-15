@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+# Release sync: keep app and analytics modules deployed from the same verified revision.
+
 from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
