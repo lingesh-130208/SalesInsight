@@ -71,3 +71,26 @@ def test_excel_upload_parser_and_cleaning_pipeline():
     assert len(cleaned) == 2
     assert kpis["revenue"] == 2000.0
     assert set(["order_date", "sales", "product", "customer_id"]).issubset(cleaned.columns)
+
+
+def test_repository_sample_dataset_supports_full_dashboard_and_forecast():
+    from pathlib import Path
+
+    from src.forecast import forecast_monthly_sales
+
+    sample_path = Path(__file__).parents[1] / "examples" / "sample_sales_12_months.csv"
+    uploaded = named_buffer(sample_path.read_bytes(), sample_path.name)
+    raw = read_upload(uploaded)
+    cleaned, audit = clean_sales_data(raw)
+    kpis = calculate_kpis(cleaned)
+    forecast = forecast_monthly_sales(cleaned, horizon=3)
+
+    assert len(cleaned) == 72
+    assert audit["output_rows"] == 72
+    assert kpis["revenue"] > 0
+    assert kpis["orders"] == 72
+    assert cleaned["customer_id"].nunique() > 1
+    assert cleaned["product"].nunique() > 1
+    assert cleaned["city"].nunique() == 4
+    assert len(forecast["history"]) == 12
+    assert len(forecast["forecast"]) == 3
