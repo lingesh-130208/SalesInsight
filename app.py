@@ -142,6 +142,43 @@ def inject_motion_design() -> None:
     )
 
 
+def render_animated_trend(monthly: pd.DataFrame) -> None:
+    """Draw an auto-playing SVG trend line, then let Plotly handle exploration."""
+    if monthly.empty or "revenue" not in monthly:
+        return
+    values = monthly["revenue"].astype(float).tolist()
+    width, height, pad = 900, 190, 22
+    low, high = min(values), max(values)
+    span = max(high - low, 1.0)
+    points = []
+    for index, value in enumerate(values):
+        x = pad + index * (width - 2 * pad) / max(len(values) - 1, 1)
+        y = height - pad - ((value - low) / span) * (height - 2 * pad)
+        points.append((x, y))
+    path = " ".join(("M" if i == 0 else "L") + f" {x:.1f} {y:.1f}" for i, (x, y) in enumerate(points))
+    length = max(len(values) * 115, 500)
+    last_x, last_y = points[-1]
+    svg = f'''
+    <div style="padding:12px 16px 4px;border:1px solid rgba(85,214,255,.18);border-radius:16px;background:linear-gradient(110deg,rgba(12,36,55,.7),rgba(9,24,40,.35));">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-size:.72rem;letter-spacing:.16em;color:#83a9bd;">REVENUE SIGNAL · AUTO TRACE</span>
+        <span style="font-size:.7rem;color:#55d6ff;">● TREND ACTIVE</span>
+      </div>
+      <svg viewBox="0 0 {width} {height}" role="img" aria-label="Animated monthly revenue trend" style="width:100%;height:auto;overflow:visible">
+        <defs><linearGradient id="siLine" x1="0" x2="1"><stop offset="0%" stop-color="#367caa"/><stop offset="100%" stop-color="#65e6ff"/></linearGradient></defs>
+        <path d="{path}" fill="none" stroke="url(#siLine)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="{length}" stroke-dashoffset="{length}">
+          <animate attributeName="stroke-dashoffset" from="{length}" to="0" dur="2.1s" fill="freeze"/>
+        </path>
+        <circle cx="{last_x:.1f}" cy="{last_y:.1f}" r="5" fill="#b9f6ff">
+          <animate attributeName="r" values="4;8;4" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;.55;1" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+    </div>
+    '''
+    st.markdown(svg, unsafe_allow_html=True)
+
+
 def render_brand() -> None:
     st.markdown(
         """
@@ -321,6 +358,7 @@ def main() -> None:
         with left:
             st.subheader("Monthly revenue trend")
             if not monthly.empty:
+                render_animated_trend(monthly)
                 fig = px.line(monthly, x="month", y="revenue", markers=True, template="plotly_dark")
                 fig.update_layout(margin=dict(l=10, r=10, t=20, b=10), yaxis_title="Revenue", xaxis_title="", hovermode="x unified", transition={"duration": 900, "easing": "cubic-in-out"}, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
                 st.plotly_chart(fig, width="stretch")
