@@ -5,32 +5,35 @@ import pandas as pd
 
 def customer_summary(data: pd.DataFrame) -> pd.DataFrame:
     """Return customer-level order, spend and recency metrics when IDs exist."""
+    columns = ["customer_id", "orders", "revenue", "units", "last_order"]
     if "customer_id" not in data.columns:
-        return pd.DataFrame(columns=["customer_id", "orders", "revenue", "units", "last_order"])
+        return pd.DataFrame(columns=columns)
     frame = data.dropna(subset=["customer_id"]).copy()
     if frame.empty:
-        return pd.DataFrame(columns=["customer_id", "orders", "revenue", "units", "last_order"])
-    aggregations = {"sales": "sum", "order_date": "max"}
+        return pd.DataFrame(columns=columns)
+
+    # Count each identified order once, while treating rows with missing order IDs
+    # as separate transactions instead of silently losing them from customer totals.
     if "order_id" in frame.columns:
-        aggregations["order_id"] = "nunique"
+        identified = frame["order_id"].astype("string")
+        missing = identified.isna()
+        identified.loc[missing] = [f"__missing_order_row_{i}" for i in frame.index[missing]]
+        frame["_order_key"] = identified
     else:
-        aggregations["order_date"] = ["max", "count"]
+        frame["_order_key"] = [f"__transaction_row_{i}" for i in frame.index]
+
+    aggregations = {
+        "revenue": ("sales", "sum"),
+        "orders": ("_order_key", "nunique"),
+        "last_order": ("order_date", "max"),
+    }
     if "quantity" in frame.columns:
-        aggregations["quantity"] = "sum"
-    result = frame.groupby("customer_id").agg(aggregations)
-    if isinstance(result.columns, pd.MultiIndex):
-        result.columns = ["_".join(str(part) for part in col if part) for col in result.columns]
-        result = result.rename(columns={"sales_sum": "revenue", "order_date_max": "last_order",
-                                        "order_date_count": "orders", "quantity_sum": "units",
-                                        "order_id_nunique": "orders"})
+        aggregations["units"] = ("quantity", "sum")
     else:
-        result = result.rename(columns={"sales": "revenue", "order_date": "last_order",
-                                        "order_id": "orders", "quantity": "units"})
-    if "orders" not in result:
-        result["orders"] = 1
-    if "units" not in result:
-        result["units"] = 0
-    return result.reset_index().sort_values("revenue", ascending=False)
+        aggregations["units"] = ("sales", "size")
+
+    return (frame.groupby("customer_id", dropna=True).agg(**aggregations)
+            .reset_index().sort_values("revenue", ascending=False).reset_index(drop=True))
 
 
 def repeat_customer_rate(data: pd.DataFrame) -> float | None:
