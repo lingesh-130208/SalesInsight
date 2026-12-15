@@ -279,10 +279,15 @@ def main() -> None:
     elif page == "Business insights":
         st.subheader("Business insights")
         st.caption("Rule-based observations generated from the current filtered dataset.")
-        for item in generate_insights(filtered):
-            with st.container(border=True):
-                st.markdown(f"**{item['title']}**")
+        insight_items = generate_insights(filtered)
+        if not insight_items:
+            st.info("There is not enough valid data to generate observations for the current selection.")
+        else:
+            for index, item in enumerate(insight_items, start=1):
+                st.markdown(f"**{index}. {item['title']}**")
                 st.write(item["detail"])
+                if index < len(insight_items):
+                    st.divider()
         st.info("These are descriptive signals, not causal explanations or forecasts. Validate business context before acting.")
 
     st.divider()
