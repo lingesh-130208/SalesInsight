@@ -104,11 +104,11 @@ def test_country_revenue_is_available_without_fabricating_city():
 
     source = pd.DataFrame({
         "Order Date": ["2026-01-01", "2026-01-02", "2026-01-03"],
-        "Sales": [100.0, 250.0, 50.0],
+        "Sales": [100.0, 50.0, 250.0],
         "Country": ["United Kingdom", "France", "United Kingdom"],
     })
     cleaned, _ = clean_sales_data(source)
     result = sales_by_country(cleaned)
     assert result.iloc[0]["country"] == "United Kingdom"
-    assert result.iloc[0]["revenue"] == 150.0
+    assert result.iloc[0]["revenue"] == 350.0
     assert sales_by_city(cleaned).empty
