@@ -48,3 +48,12 @@ def sales_by_city(data: pd.DataFrame, limit: int = 10) -> pd.DataFrame:
     return (data.dropna(subset=["city"]).groupby("city", as_index=False)["sales"].sum()
             .rename(columns={"sales": "revenue"}).sort_values("revenue", ascending=False)
             .head(limit).reset_index(drop=True))
+
+
+def sales_by_country(data: pd.DataFrame, limit: int = 15) -> pd.DataFrame:
+    """Aggregate revenue by the country explicitly supplied in the source data."""
+    if "country" not in data.columns:
+        return pd.DataFrame(columns=["country", "revenue"])
+    return (data.dropna(subset=["country"]).groupby("country", as_index=False)["sales"].sum()
+            .rename(columns={"sales": "revenue"}).sort_values("revenue", ascending=False)
+            .head(limit).reset_index(drop=True))
