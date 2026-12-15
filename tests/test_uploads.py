@@ -94,3 +94,48 @@ def test_repository_sample_dataset_supports_full_dashboard_and_forecast():
     assert cleaned["city"].nunique() == 4
     assert len(forecast["history"]) == 12
     assert len(forecast["forecast"]) == 3
+
+
+
+def test_excel_upload_combines_all_non_empty_worksheets():
+    workbook = BytesIO()
+    with pd.ExcelWriter(workbook, engine="openpyxl") as writer:
+        pd.DataFrame({
+            "Order Date": ["2026-01-01"],
+            "Sales": [100.0],
+            "Product": ["Notebook"],
+        }).to_excel(writer, sheet_name="January", index=False)
+        pd.DataFrame({
+            "Invoice Date": ["2026-02-01"],
+            "Grand Total": [250.0],
+            "Item Name": ["Pen"],
+            "City": ["Chennai"],
+        }).to_excel(writer, sheet_name="February", index=False)
+        pd.DataFrame().to_excel(writer, sheet_name="Empty", index=False)
+    uploaded = named_buffer(workbook.getvalue(), "multi_sheet_sales.xlsx")
+
+    raw = read_upload(uploaded)
+    cleaned, _ = clean_sales_data(raw)
+    kpis = calculate_kpis(cleaned)
+
+    assert len(cleaned) == 2
+    assert kpis["revenue"] == 350.0
+    assert set(cleaned["product"].dropna()) == {"Notebook", "Pen"}
+
+
+def test_missing_order_ids_are_counted_without_undercounting_customer_orders():
+    from src.customer import customer_summary, repeat_customer_rate
+
+    data = pd.DataFrame({
+        "customer_id": ["C1", "C1", "C2"],
+        "order_id": ["O1", None, "O2"],
+        "order_date": pd.to_datetime(["2026-01-01", "2026-01-02", "2026-01-03"]),
+        "sales": [100.0, 50.0, 75.0],
+        "quantity": [1, 1, 1],
+    })
+
+    summary = customer_summary(data).set_index("customer_id")
+    assert summary.loc["C1", "orders"] == 2
+    assert summary.loc["C1", "revenue"] == 150.0
+    assert calculate_kpis(data)["orders"] == 3
+    assert repeat_customer_rate(data) == 50.0
