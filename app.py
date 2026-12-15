@@ -122,7 +122,14 @@ def inject_motion_design() -> None:
         @keyframes si-tap { 0%,100% { transform: translateX(0) scale(1); } 25% { transform: translateX(-2px) scale(.985); } 50% { transform: translateX(2px) scale(.985); } 75% { transform: translateX(-1px) scale(.99); } }
         @keyframes si-dash { to { stroke-dashoffset: -180; } }
         @keyframes si-orbit { to { transform: rotate(360deg); } }
-        .block-container { padding-top: 2.2rem; max-width: 1440px; }
+        /* Hide Streamlit platform chrome; keep the SalesInsight app UI intact. */
+        #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stAppToolbar"],
+        [data-testid="stStatusWidget"], [data-testid="stDeployButton"],
+        .stAppDeployButton, .viewerBadge_container__1QSob { display: none !important; }
+        header[data-testid="stHeader"] { background: transparent; }
+        header[data-testid="stHeader"] [data-testid="stToolbar"] { display: none !important; }
+        .block-container { padding-top: 1.1rem; max-width: 1440px; }
+
         div[data-testid="stVerticalBlockBorderWrapper"] { border: 1px solid rgba(120,190,220,.22); border-radius: 18px; background: linear-gradient(145deg, rgba(20,43,64,.72), rgba(10,25,40,.62)); animation: si-rise .65s ease both; transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease; }
         div[data-testid="stVerticalBlockBorderWrapper"]:hover { transform: translateY(-4px); border-color: rgba(85,214,255,.62); box-shadow: 0 14px 38px rgba(0,0,0,.22); }
         div.stButton > button, div[data-testid="stDownloadButton"] > button { border-radius: 12px; min-height: 2.65rem; font-weight: 650; letter-spacing: .01em; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, filter .18s ease; }
@@ -134,7 +141,8 @@ def inject_motion_design() -> None:
         .si-mark { width:74px; height:74px; border-radius:22px; display:grid; place-items:center; background: radial-gradient(circle at 35% 25%, #1d5874, #10283f 70%); border:1px solid rgba(85,214,255,.55); box-shadow: 0 0 32px rgba(85,214,255,.16), inset 0 0 20px rgba(85,214,255,.10); animation: si-glow 3.8s ease-in-out infinite; }
         .si-brand-name { margin-top:13px; font-size: clamp(1.7rem, 3vw, 2.25rem); line-height:1.1; font-weight:800; letter-spacing:.09em; color:#e8f6ff; }
         .si-brand-sub { margin-top:7px; color:#83a9bd; font-size:.72rem; letter-spacing:.24em; }
-        .si-signal { width:170px; height:3px; margin-top:15px; border-radius:4px; background:linear-gradient(90deg, transparent, #55d6ff, #a4f1ff, transparent); background-size:200% 100%; animation:si-dash 2.5s linear infinite; }
+        .si-signal { width:170px; height:3px; margin-top:15px; border-radius:4px; background:linear-gradient(90deg, transparent, #55d6ff, #a4f1ff, transparent); background-size:200% 100%; animation:si-sweep 2.5s linear infinite; }
+        @keyframes si-sweep { to { background-position: -200% 0; } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior:auto !important; } }
         </style>
         """,
