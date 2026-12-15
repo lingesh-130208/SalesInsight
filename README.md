@@ -15,6 +15,10 @@ SalesInsight is a portfolio-ready retail analytics workspace built with Python, 
 - **Reporting:** downloadable filtered CSV and PDF executive summary.
 - **Interactive analysis:** global date/category filters and Plotly charts; Matplotlib charts are included for the internship's visualization requirement.
 
+## Internship notebook (Google Colab)
+
+Open [`notebooks/Week2_Sales_Data_Analysis.ipynb`](notebooks/Week2_Sales_Data_Analysis.ipynb) in GitHub and choose **Open in Colab**, or upload the notebook to Google Colab. It includes upload, schema normalization, cleaning audit, KPIs, monthly analysis, product/category/city summaries, Matplotlib charts, missing-value profiling and cleaned CSV export.
+
 ## Run locally
 
 Python 3.10+ is recommended.
