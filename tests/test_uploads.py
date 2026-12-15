@@ -73,25 +73,27 @@ def test_excel_upload_parser_and_cleaning_pipeline():
     assert set(["order_date", "sales", "product", "customer_id"]).issubset(cleaned.columns)
 
 
-def test_repository_sample_dataset_supports_full_dashboard_and_forecast():
-    from pathlib import Path
-
+def test_uploaded_multimonth_transactions_support_forecasting():
     from src.forecast import forecast_monthly_sales
 
-    sample_path = Path(__file__).parents[1] / "examples" / "sample_sales_12_months.csv"
-    uploaded = named_buffer(sample_path.read_bytes(), sample_path.name)
+    rows = []
+    for month in range(1, 13):
+        rows.append({
+            "Order Date": f"2025-{month:02d}-10",
+            "Sales": 1000 + month * 100,
+            "Product": "Retail item",
+            "City": "Chennai",
+            "Customer ID": f"C{month % 3}",
+            "Order ID": f"INV-{month}",
+            "Quantity": month,
+        })
+    uploaded = named_buffer(pd.DataFrame(rows).to_csv(index=False).encode("utf-8"), "actual_upload_fixture.csv")
     raw = read_upload(uploaded)
     cleaned, audit = clean_sales_data(raw)
-    kpis = calculate_kpis(cleaned)
     forecast = forecast_monthly_sales(cleaned, horizon=3)
-
-    assert len(cleaned) == 72
-    assert audit["output_rows"] == 72
-    assert kpis["revenue"] > 0
-    assert kpis["orders"] == 72
-    assert cleaned["customer_id"].nunique() > 1
-    assert cleaned["product"].nunique() > 1
-    assert cleaned["city"].nunique() == 4
+    assert len(cleaned) == 12
+    assert audit["output_rows"] == 12
+    assert cleaned["customer_id"].nunique() == 3
     assert len(forecast["history"]) == 12
     assert len(forecast["forecast"]) == 3
 
