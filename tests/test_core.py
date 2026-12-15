@@ -45,3 +45,24 @@ def test_city_is_not_fabricated():
 def test_missing_required_fields():
     with pytest.raises(ValueError, match="Required field"):
         clean_sales_data(pd.DataFrame({"Product": ["A"], "Sales": [10]}))
+
+
+def test_common_alternative_headers_are_detected_automatically():
+    raw = pd.DataFrame({
+        "Purchase Date": ["2026-01-01", "2026-01-02"],
+        "Total Sales Amount": ["₹1,200.50", "$300.00"],
+        "Item Name": ["Notebook", "Pen"],
+        "Town": ["Chennai", "Trichy"],
+        "Buyer ID": ["C1", "C2"],
+    })
+    cleaned, _ = clean_sales_data(raw)
+    assert cleaned["sales"].tolist() == [1200.50, 300.00]
+    assert cleaned["product"].tolist() == ["Notebook", "Pen"]
+    assert cleaned["city"].tolist() == ["Chennai", "Trichy"]
+    assert cleaned["customer_id"].tolist() == ["C1", "C2"]
+
+
+def test_decimal_comma_amount_is_parsed():
+    raw = pd.DataFrame({"Date": ["2026-01-01"], "Revenue": ["45,06"]})
+    cleaned, _ = clean_sales_data(raw)
+    assert cleaned["sales"].iloc[0] == 45.06
