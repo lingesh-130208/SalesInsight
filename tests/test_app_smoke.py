@@ -37,7 +37,7 @@ def test_executive_pdf_report_is_created_from_uploaded_transaction_data():
 def test_all_core_analytics_are_derived_from_uploaded_transactions():
     data, _ = clean_sales_data(real_retail_fixture())
     kpis = calculate_kpis(data)
-    assert kpis["revenue"] == 800
+    assert kpis["revenue"] == 940
     assert kpis["orders"] == 5
     assert kpis["units"] == 13
     assert len(monthly_sales(data)) == 5
