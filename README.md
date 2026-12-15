@@ -13,6 +13,7 @@ SalesInsight is a portfolio-ready retail analytics workspace built with Python, 
 - **Customer intelligence:** customer value, order frequency and repeat-customer rate when customer IDs exist.
 - **Data laboratory:** CSV/Excel upload, cleaning audit, missing-value profile, preview and cleaned CSV export.
 - **Business insights:** descriptive observations generated from the currently filtered data.
+- **Sales forecasting:** a NumPy-based linear-trend baseline with chronological holdout evaluation (MAE, RMSE and MAPE), three-month estimates and CSV export. Requires at least five months of usable history.
 - **Reporting:** downloadable filtered CSV and PDF executive summary.
 - **Interactive analysis:** global date/category filters and Plotly charts; Matplotlib charts are included for the internship's visualization requirement.
 
@@ -53,7 +54,8 @@ Optional recognized fields include quantity, product, category, city, order ID a
 - The Data Laboratory displays a cleaning audit and missing-value profile.
 - City and customer analysis are only shown when the relevant source fields exist. The app does not invent geographic or customer attributes.
 - Average order value is revenue divided by distinct order IDs when an order ID exists; otherwise each valid row is treated as one order.
-- Business insights are descriptive, rule-based observations. They do not establish causation or forecast future sales.
+- Business insights are descriptive, rule-based observations. They do not establish causation.
+- Forecasting is a separate educational baseline model. It is evaluated on a chronological holdout and is not a production demand-planning model; seasonality, promotions, stockouts and structural changes can make forecasts inaccurate.
 - Demo mode generates synthetic example transactions. Uploaded files are analyzed as historical data; this is not a live transaction-streaming integration. The refresh timestamp reflects the current app session.
 
 ## Deployment
