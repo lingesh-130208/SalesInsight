@@ -13,7 +13,7 @@ def generate_insights(data: pd.DataFrame) -> list[dict[str, str]]:
         monthly = data.groupby(data["order_date"].dt.to_period("M"))["sales"].sum().sort_index()
         if len(monthly) >= 2:
             previous, latest = float(monthly.iloc[-2]), float(monthly.iloc[-1])
-            change = ((latest - previous) / previous * 100) if previous else None
+            change = ((latest - previous) / abs(previous) * 100) if previous else None
             if change is not None:
                 direction = "increased" if change >= 0 else "decreased"
                 insights.append({"title": "Monthly revenue movement",
