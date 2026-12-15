@@ -64,7 +64,9 @@ def read_upload(uploaded_file) -> pd.DataFrame:
 def map_required_columns(frame: pd.DataFrame) -> pd.DataFrame | None:
     """Let a non-technical user map date and sales fields when headers are unfamiliar."""
     data = normalize_columns(frame)
-    missing = [field for field in ("order_date", "sales") if field not in data.columns]
+    can_derive_sales = {"quantity", "unit_price"}.issubset(data.columns)
+    missing = [field for field in ("order_date", "sales") if field not in data.columns
+               and not (field == "sales" and can_derive_sales)]
     if not missing:
         return data
 
@@ -283,14 +285,14 @@ def main() -> None:
             ["Retail / store sales", "E-commerce orders", "POS transaction export", "Other sales or revenue data"],
             help="The current analytics workspace is designed for transaction-level sales and revenue data.",
         )
-        st.caption(f"Selected data type: {data_kind} · Required fields: transaction date and sales / revenue amount.")
+        st.caption(f"Selected data type: {data_kind} · SalesInsight can calculate line sales automatically from quantity × unit price when needed.")
         uploads = st.file_uploader(
             "Drop your sales file here or browse",
             type=["csv", "xlsx", "xls"],
             accept_multiple_files=True,
             help="Every non-empty worksheet in an Excel workbook is included. Multiple files are combined when their columns can be aligned.",
         )
-        st.caption("No fixed template. Common date, revenue, product, customer and location headers are detected automatically.")
+        st.caption("No fixed template. Common date, revenue, quantity and unit-price headers are detected automatically. Sales totals can be calculated from quantity × unit price.")
         if not uploads:
             st.info("Your workspace will appear here after you add a CSV or Excel file. Files are processed for this session and are not saved as a permanent dataset.")
             if st.button("← Back to start"):
