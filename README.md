@@ -43,7 +43,7 @@ Optional recognized fields include quantity, product, category, city, order ID a
 ## Data handling and interpretation
 
 - Rows without a valid date or sales value are excluded.
-- Non-positive quantities and negative sales are excluded from the sales summary.
+- Zero quantities are excluded. Negative quantities and negative sales are retained as potential returns, so revenue is a net figure.
 - Exact duplicate rows are removed.
 - The Data Laboratory displays a cleaning audit and missing-value profile.
 - City and customer analysis are only shown when the relevant source fields exist. The app does not invent geographic or customer attributes.
