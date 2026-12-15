@@ -12,6 +12,8 @@ def calculate_kpis(data: pd.DataFrame) -> dict[str, float | int]:
         "orders": orders,
         "units": int(units) if units.is_integer() else units,
         "average_order_value": revenue / orders if orders else 0.0,
+        "return_transactions": int((data["sales"] < 0).sum()),
+        "returned_value": float(abs(data.loc[data["sales"] < 0, "sales"].sum())),
     }
 
 def monthly_sales(data: pd.DataFrame) -> pd.DataFrame:
