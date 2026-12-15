@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from io import BytesIO
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import pandas as pd
 import plotly.express as px
@@ -21,7 +22,7 @@ st.set_page_config(page_title="SalesInsight | Retail Intelligence", page_icon="�
 
 
 def money(value: float) -> str:
-    return f"₹{value:,.2f}"
+    return f"{value:,.2f}"
 
 
 def read_upload(uploaded_file) -> pd.DataFrame:
@@ -39,7 +40,7 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict]) -> bytes:
     styles = getSampleStyleSheet()
     story = [Paragraph("SalesInsight — Sales Performance Report", styles["Title"]),
              Spacer(1, 10),
-             Paragraph(f"Reporting period: {data.order_date.min().date()} to {data.order_date.max().date()}", styles["Normal"]),
+             Paragraph(escape(f"Reporting period: {data.order_date.min().date()} to {data.order_date.max().date()}"), styles["Normal"]),
              Spacer(1, 14)]
     rows = [["Metric", "Value"], ["Revenue", money(kpis["revenue"])],
             ["Orders", f'{kpis["orders"]:,}'], ["Units sold", f'{kpis["units"]:,}'],
@@ -52,7 +53,7 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict]) -> bytes:
                                ("PADDING", (0, 0), (-1, -1), 8)]))
     story.extend([table, Spacer(1, 18), Paragraph("Evidence-based insights", styles["Heading2"])])
     for item in insights:
-        story.extend([Paragraph(item["title"], styles["Heading3"]), Paragraph(item["detail"], styles["BodyText"]), Spacer(1, 7)])
+        story.extend([Paragraph(escape(item["title"]), styles["Heading3"]), Paragraph(escape(item["detail"]), styles["BodyText"]), Spacer(1, 7)])
     story.append(Spacer(1, 10))
     story.append(Paragraph("Generated from the uploaded dataset. Figures reflect the selected filters; no external or synthetic transactions are included.", styles["Italic"]))
     doc.build(story)
@@ -122,7 +123,7 @@ def main() -> None:
     if page == "Executive overview":
         st.subheader("Executive overview")
         cols = st.columns(4)
-        cols[0].metric("Revenue", money(kpis["revenue"]))
+        cols[0].metric("Net sales", money(kpis["revenue"]))
         cols[1].metric("Orders", f'{kpis["orders"]:,}')
         cols[2].metric("Units sold", f'{kpis["units"]:,}')
         cols[3].metric("Average order value", money(kpis["average_order_value"]))
