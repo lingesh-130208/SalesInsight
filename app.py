@@ -211,29 +211,111 @@ def render_brand() -> None:
 
 
 def main() -> None:
-    """Run every workspace against the user's currently uploaded real dataset."""
+    """Run the original SalesInsight journey and all workspaces on uploaded real data only."""
     inject_motion_design()
     render_brand()
 
-    st.header("Connect your sales data")
-    st.write("Upload a real CSV or Excel export to build your sales intelligence workspace.")
-    st.caption("CSV / XLSX / XLS · Multiple files · Every non-empty worksheet · Automatic column detection")
+    if "journey" not in st.session_state:
+        st.session_state.journey = "welcome"
 
-    uploads = st.file_uploader(
-        "Drop your sales file here or browse",
-        type=["csv", "xlsx", "xls"],
-        accept_multiple_files=True,
-        help="Upload transaction exports from your store, POS, e-commerce platform or ERP. Files are analysed in this session.",
-    )
-    st.caption("SalesInsight calculates every dashboard, chart, insight and forecast from the data you upload. It does not generate synthetic business results.")
-
-    if not uploads:
-        st.info("Upload one or more real sales files to open your workspace. Your files are processed for this session and are not saved as a permanent dataset.")
+    journey = st.session_state.journey
+    if journey == "welcome":
+        st.header("Your data. Your next move.")
+        st.write("A complete retail intelligence workspace for exploring performance, customers, products and trends.")
+        st.caption("01  CHOOSE HOW TO BEGIN")
+        a, b = st.columns(2, gap="large")
+        with a:
+            with st.container(border=True):
+                st.subheader("↗  Upload your data")
+                st.write("Bring a CSV or Excel workbook. SalesInsight detects familiar fields, helps map missing columns and builds your analytics workspace.")
+                st.caption("CSV / XLSX / XLS · Multiple files · Multiple worksheets")
+                if st.button("Build my analytics  →", key="start_upload", type="primary", use_container_width=True):
+                    st.session_state.journey = "upload"
+                    st.rerun()
+        with b:
+            with st.container(border=True):
+                st.subheader("◈  Guided product tour")
+                st.write("Explore the complete workspace layout, understand every analytics module and see what your own data will unlock.")
+                st.caption("All features explained · No generated business results")
+                if st.button("Explore all features  →", key="start_tour", use_container_width=True):
+                    st.session_state.journey = "guided"
+                    st.rerun()
+        st.divider()
+        st.markdown("**Built for real business data**")
+        tour_items = [
+            ("01 · Executive overview", "Revenue, orders, units, average order value and interactive trends."),
+            ("02 · Products & geography", "Product rankings, category contribution and available location breakdowns."),
+            ("03 · Customer intelligence", "Customer value, repeat purchasing and order-frequency patterns."),
+            ("04 · Sales forecasting", "Chronological holdout evaluation and a transparent three-month baseline."),
+            ("05 · Data laboratory", "Cleaning audit, column quality, transaction preview and cleaned CSV export."),
+            ("06 · Business insights", "Evidence-based descriptive observations from the active filtered records."),
+        ]
+        tour_cols = st.columns(3)
+        for index, (title, detail) in enumerate(tour_items):
+            with tour_cols[index % 3]:
+                with st.container(border=True):
+                    st.markdown(f"**{title}**")
+                    st.caption(detail)
+        st.caption("Historical uploaded data is analysed in this session. SalesInsight does not connect to a live POS or ERP feed.")
         return
+
+    if journey == "guided":
+        st.header("Explore the SalesInsight workspace")
+        st.write("This tour describes the real features. Actual metrics, charts, insights and forecasts appear only after you upload your own records.")
+        tour_sections = [
+            ("Executive overview", "Net sales, orders, units sold, average order value, animated monthly revenue trace, interactive revenue charts and a downloadable executive PDF report."),
+            ("Products & geography", "Top products by revenue, category contribution, city analysis when a city field exists, and country analysis when country is available. Missing location fields are never guessed."),
+            ("Customer intelligence", "Unique customers, repeat-customer rate, average revenue per customer, highest-value customers and customer order-frequency distribution when customer IDs are present."),
+            ("Sales forecasting", "A transparent linear-trend baseline, chronological holdout evaluation using MAE, RMSE and MAPE, historical comparisons, three-month forecast output and CSV export."),
+            ("Data laboratory", "Source-versus-cleaned row counts, cleaning audit, column completeness and quality profile, cleaned transaction preview and full cleaned CSV export."),
+            ("Business insights & transaction explorer", "Rule-based descriptive observations, global date/category filters, transaction records and filtered CSV export."),
+            ("Data ingestion & controls", "CSV, XLSX and XLS uploads; multiple files; all non-empty Excel worksheets; automatic header normalization; manual date/revenue column mapping; validation and cleaning."),
+        ]
+        for title, detail in tour_sections:
+            with st.expander(title, expanded=False):
+                st.write(detail)
+        st.info("No demo dataset is bundled. This keeps every displayed business result tied to the records you provide.")
+        left, right = st.columns(2)
+        with left:
+            if st.button("← Back to start", use_container_width=True):
+                st.session_state.journey = "welcome"
+                st.rerun()
+        with right:
+            if st.button("Upload my data  →", type="primary", use_container_width=True):
+                st.session_state.journey = "upload"
+                st.rerun()
+        return
+
+    uploads = []
+    if journey == "upload":
+        st.header("Bring your data into focus")
+        st.write("Tell us what kind of export you have. This helps set expectations; column detection still checks the actual file.")
+        data_kind = st.selectbox(
+            "What kind of data is this?",
+            ["Retail / store sales", "E-commerce orders", "POS transaction export", "Other sales or revenue data"],
+            help="The workspace analyses transaction-level sales and revenue records. The selected type does not alter or fabricate your data.",
+        )
+        st.caption(f"Selected data type: {data_kind} · Required fields: transaction date and sales / revenue amount.")
+        st.caption("No fixed template. Common date, revenue, product, customer and location headers are detected automatically.")
+        uploads = st.file_uploader(
+            "Drop your sales file here or browse",
+            type=["csv", "xlsx", "xls"],
+            accept_multiple_files=True,
+            help="Every non-empty worksheet in an Excel workbook is included. Multiple files are combined when their columns can be aligned.",
+        )
+        if not uploads:
+            st.info("Your workspace will appear here after you add one or more real sales files. Files are processed for this session and are not saved as a permanent dataset.")
+            if st.button("← Back to start", key="back_from_upload"):
+                st.session_state.journey = "welcome"
+                st.rerun()
+            return
 
     with st.sidebar:
         st.title("SalesInsight")
         st.caption("RETAIL INTELLIGENCE")
+        if st.button("← Change data source", use_container_width=True):
+            st.session_state.journey = "welcome"
+            st.rerun()
         st.divider()
         page = st.radio(
             "Workspace",
@@ -241,12 +323,13 @@ def main() -> None:
         )
 
     try:
-        normalized_files = [read_upload(file) for file in uploads]
-        raw = pd.concat(normalized_files, ignore_index=True, sort=False)
-        mapped = map_required_columns(raw)
-        if mapped is None:
-            return
-        data, audit = clean_sales_data(mapped)
+        with st.spinner("Inspecting files, validating transactions and preparing your workspace…"):
+            normalized_files = [read_upload(file) for file in uploads]
+            raw = pd.concat(normalized_files, ignore_index=True, sort=False)
+            mapped = map_required_columns(raw)
+            if mapped is None:
+                return
+            data, audit = clean_sales_data(mapped)
     except Exception as exc:
         st.error(f"Unable to process this file: {exc}")
         st.stop()
