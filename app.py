@@ -4,6 +4,8 @@ from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import matplotlib.pyplot as plt
+
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -35,13 +37,14 @@ def read_upload(uploaded_file) -> pd.DataFrame:
     raise ValueError("Upload a CSV or Excel workbook.")
 
 
-def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict]) -> bytes:
+def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict], source_label: str) -> bytes:
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=42, leftMargin=42, topMargin=42, bottomMargin=42)
     styles = getSampleStyleSheet()
     story = [Paragraph("SalesInsight — Sales Performance Report", styles["Title"]),
              Spacer(1, 10),
              Paragraph(escape(f"Reporting period: {data.order_date.min().date()} to {data.order_date.max().date()}"), styles["Normal"]),
+             Paragraph(escape(f"Data source: {source_label}"), styles["Normal"]),
              Spacer(1, 14)]
     rows = [["Metric", "Value"], ["Net sales (dataset currency)", money(kpis["revenue"])],
             ["Orders", f'{kpis["orders"]:,}'], ["Units sold", f'{kpis["units"]:,}'],
@@ -56,7 +59,7 @@ def build_pdf(data: pd.DataFrame, kpis: dict, insights: list[dict]) -> bytes:
     for item in insights:
         story.extend([Paragraph(escape(item["title"]), styles["Heading3"]), Paragraph(escape(item["detail"]), styles["BodyText"]), Spacer(1, 7)])
     story.append(Spacer(1, 10))
-    story.append(Paragraph("Generated from the uploaded dataset. Figures reflect the selected filters; no external or synthetic transactions are included.", styles["Italic"]))
+    story.append(Paragraph("Generated from the selected dataset. Figures reflect the active filters. Demo mode uses synthetic sample transactions, not actual company sales.", styles["Italic"]))
     doc.build(story)
     return buffer.getvalue()
 
@@ -91,7 +94,7 @@ def main() -> None:
         if data_mode == "Explore demo data":
             raw = make_demo_sales_data()
         else:
-            raw = pd.concat([read_upload(file).assign(source_file=file.name) for file in uploads], ignore_index=True)
+            raw = pd.concat([read_upload(file) for file in uploads], ignore_index=True)
         data, audit = clean_sales_data(raw)
     except Exception as exc:
         st.error(f"Unable to process this file: {exc}")
@@ -152,7 +155,9 @@ def main() -> None:
             else:
                 st.caption("Category field not available.")
         st.subheader("Monthly revenue — Matplotlib")
-        st.pyplot(monthly_revenue_figure(filtered), use_container_width=True)
+        mpl_fig = monthly_revenue_figure(filtered)
+        st.pyplot(mpl_fig, use_container_width=True)
+        plt.close(mpl_fig)
         st.caption(f"Showing {len(filtered):,} cleaned transactions from {filtered.order_date.min().date()} to {filtered.order_date.max().date()}.")
 
     elif page == "Products & geography":
@@ -175,7 +180,9 @@ def main() -> None:
         category = sales_by_category(filtered)
         if not category.empty:
             st.subheader("Category contribution")
-            st.pyplot(top_category_figure(filtered), use_container_width=True)
+            mpl_fig = top_category_figure(filtered)
+            st.pyplot(mpl_fig, use_container_width=True)
+            plt.close(mpl_fig)
 
     elif page == "Customer intelligence":
         st.subheader("Customer intelligence")
@@ -217,7 +224,8 @@ def main() -> None:
     with st.expander("Transaction explorer"):
         st.dataframe(filtered, hide_index=True, use_container_width=True)
         st.download_button("Download filtered transactions (CSV)", data=filtered.to_csv(index=False).encode("utf-8"), file_name="salesinsight_filtered.csv", mime="text/csv", key="filtered_csv")
-    st.download_button("Download executive PDF report", data=build_pdf(filtered, kpis, generate_insights(filtered)), file_name="salesinsight_report.pdf", mime="application/pdf")
+    source_label = "Synthetic demo data" if data_mode == "Explore demo data" else f"Uploaded files ({len(uploads)})"
+    st.download_button("Download executive PDF report", data=build_pdf(filtered, kpis, generate_insights(filtered), source_label), file_name="salesinsight_report.pdf", mime="application/pdf")
     st.caption(f"Data refreshed in this session: {pd.Timestamp.now().strftime('%d %b %Y, %H:%M:%S')} · Interactive analysis of the selected dataset; this is not a live transaction feed.")
 
 
