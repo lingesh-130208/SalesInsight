@@ -11,7 +11,7 @@ SalesInsight is a portfolio-ready retail analytics workspace built with Python, 
 - **Product intelligence:** product rankings and category contribution.
 - **Geographic intelligence:** city-level revenue rankings when the source includes a city column.
 - **Customer intelligence:** customer value, order frequency and repeat-customer rate when customer IDs exist.
-- **Data laboratory:** CSV/Excel upload, cleaning audit, missing-value profile, preview and cleaned CSV export.
+- **Data laboratory:** CSV/Excel upload (including every non-empty worksheet in multi-sheet workbooks), cleaning audit, missing-value profile, preview and cleaned CSV export.
 - **Business insights:** descriptive observations generated from the currently filtered data.
 - **Sales forecasting:** a NumPy-based linear-trend baseline with chronological holdout evaluation (MAE, RMSE and MAPE), three-month estimates and CSV export. Requires at least five months of usable history.
 - **Reporting:** downloadable filtered CSV and PDF executive summary.
@@ -19,7 +19,7 @@ SalesInsight is a portfolio-ready retail analytics workspace built with Python, 
 
 ## Try a real upload
 
-Download [the sample sales CSV](examples/sample_sales_upload.csv), open the live app at [salesinsight-lingesh.streamlit.app](https://salesinsight-lingesh.streamlit.app/), choose **Upload my data**, and upload the CSV. The app should recognize its alternative headers automatically.
+Open the live app at [salesinsight-lingesh.streamlit.app](https://salesinsight-lingesh.streamlit.app/), choose **Upload my data**, and drop a CSV or Excel workbook into the main upload area. No fixed template is required: common headers are recognized automatically, and every non-empty worksheet in an Excel workbook is combined. If date or sales headers are unfamiliar, the app asks you to map those two fields. To test the workflow, use [the sample sales CSV](examples/sample_sales_upload.csv).
 
 The sample is deliberately small and uses different business-friendly headers. Its expected validation results are:
 
@@ -46,7 +46,7 @@ This is practice data generated for software validation. It is **not Codomax-pro
 
 Open [the Week 2 analysis notebook](notebooks/Week2_Sales_Data_Analysis.ipynb) in GitHub and choose **Open in Colab**, or upload the notebook to Google Colab. It includes upload, schema normalization, cleaning audit, KPIs, monthly analysis, product/category/city summaries, Matplotlib charts, missing-value profiling and cleaned CSV export.
 
-## Run locally
+## Developer reference architecture\n\nThe project is organized as a reusable reference implementation rather than a single dashboard script. See [ARCHITECTURE.md](ARCHITECTURE.md) for the ingestion-to-reporting flow, module responsibilities, canonical data schema, extension points and operational boundaries.\n\n## Run locally
 
 Python 3.11 is recommended. The default launch opens the synthetic demo; switch to **Upload my data** to analyze your own CSV/Excel files.
 
